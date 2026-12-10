@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOPRANO CONTROL</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #09070e;
+  color: #eee8f5;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 25px;
+  background: #120b1d;
+  border-bottom: 1px solid #7135a5;
+}
+header h1 { color: #bd83ff; margin: 0; }
+header p { color: #a99bb8; }
+.layout { display: flex; min-height: 85vh; }
+nav {
+  width: 220px;
+  padding: 20px;
+  background: #100b17;
+}
+nav button {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin-bottom: 9px;
+  background: #21142f;
+  border: 1px solid #493064;
+  border-radius: 8px;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+nav button:hover { background: #49236b; }
+main { padding: 28px; flex: 1; }
+.card {
+  background: #171020;
+  border: 1px solid #39234d;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+h2 { color: #c18aff; }
+.stat { font-size: 30px; color: #c18aff; }
+.page { display: none; }
+.page.active { display: block; }
+small { color: #a99bb8; }
+@media(max-width:600px) {
+  .layout { display:block; }
+  nav { width:100%; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>♛ SOPRANO CONTROL</h1>
+  <p>Arizona RP · Сервер 28 · Семья Soprano</p>
+</header>
+
+<div class="layout">
+<nav>
+  <button onclick="showPage('home')">⌂ Главная</button>
+  <button onclick="showPage('members')">♟ Состав семьи</button>
+  <button onclick="showPage('news')">▣ Новости</button>
+  <button onclick="showPage('admin')">♜ Администрация</button>
+  <button onclick="showPage('vk')">◈ Подключение VK</button>
+</nav>
+
+<main>
+<section id="home" class="page active">
+  <h2>Главная панель</h2>
+  <div class="card">
+    <h3>Добро пожаловать в Soprano</h3>
+    <p>Единая система управления семьёй.</p>
+    <small>Arizona RP · Сервер 28</small>
+  </div>
+  <div class="card">
+    <p>Участники семьи</p>
+    <div class="stat">—</div>
+    <small>Данные добавим позже</small>
+  </div>
+</section>
+
+<section id="members" class="page">
+  <h2>Состав семьи</h2>
+  <div class="card">Список участников появится здесь.</div>
+</section>
+
+<section id="news" class="page">
+  <h2>Новости семьи</h2>
+  <div class="card">Объявления лидера появятся здесь.</div>
+</section>
+
+<section id="admin" class="page">
+  <h2>Администрация</h2>
+  <div class="card">Управление модераторами 9–10 рангов.</div>
+</section>
+
+<section id="vk" class="page">
+  <h2>Подключение ВКонтакте</h2>
+  <div class="card">
+    <h3>VK Integration</h3>
+    <p>Здесь появится безопасное подключение сообщества VK.</p>
+    <small>Подключение пока не настроено.</small>
+  </div>
+</section>
+</main>
+</div>
+
+<script>
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(
+    page => page.classList.remove('active')
+  );
+  document.getElementById(id).classList.add('active');
+}
+</script>
+
+</body>
+</html>
