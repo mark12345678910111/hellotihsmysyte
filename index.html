@@ -219,6 +219,25 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <script>
 const API = 'https://hellotihsmysyte.onrender.com';
 
+// Временное сохранение пароля администратора в рамках открытой вкладки.
+const ADMIN_SESSION_KEY = 'soprano_admin_session_password';
+function restoreAdminSession(){
+ const saved = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+ ['memberPassword','moderatorPassword'].forEach(id=>{
+  const field=document.getElementById(id);
+  if(field && !field.value) field.value=saved;
+  if(field) field.addEventListener('input',()=>{
+   const value=field.value;
+   sessionStorage.setItem(ADMIN_SESSION_KEY,value);
+   ['memberPassword','moderatorPassword'].forEach(otherId=>{
+    const other=document.getElementById(otherId);
+    if(other && other!==field) other.value=value;
+   });
+  });
+ });
+}
+document.addEventListener('DOMContentLoaded',restoreAdminSession);
+
 let moderators = [];
 
 let familyMembers = [];
