@@ -570,7 +570,7 @@ app.post("/vk/callback", async (req, res) => {
       const senderId = Number(message.from_id);
 
       // Проверяем мут до обработки команд и обычных сообщений
-      if (senderId > 0) {
+      if (Number(message.peer_id) === 2000000001 && senderId > 0) {
         const moderator = await supabaseRequest(
           "moderators",
           "?vk_id=eq." + senderId + "&select=id"
