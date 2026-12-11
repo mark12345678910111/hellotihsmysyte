@@ -34,7 +34,7 @@ app.post("/vk/callback", async (req, res) => {
 
     console.log("Новое сообщение VK:", text);
 
-    if (text === "бот") {
+    if (text.includes("бот")) {
       try {
         const params = new URLSearchParams({
           access_token: process.env.VK_ACCESS_TOKEN || "",
