@@ -57,7 +57,6 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button class="selected" onclick="showPage('home',this)">⌂ Главная</button>
 <button onclick="showPage('members',this)">♟ Состав семьи</button>
 <button onclick="showPage('admin',this)">♜ Модераторы</button>
-<button onclick="showPage('mutes',this)">🔇 Муты</button>
 <button onclick="showPage('news',this)">▣ Новости</button>
 <button onclick="showPage('vk',this)">◈ VK</button>
 <button onclick="showPage('access',this)">🔐 Доступ</button>
@@ -167,32 +166,6 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 </section>
 
 
-<section id="mutes" class="page">
-<h2>Управление мутами</h2>
-<div class="card">
-<h3>Выдать мут участнику</h3>
-<p>Укажи числовой VK ID участника семейной беседы.</p>
-<input id="muteVkId" inputmode="numeric" placeholder="VK ID участника">
-<select id="muteDuration">
-<option value="15">15 минут</option>
-<option value="60">1 час</option>
-<option value="1440">24 часа</option>
-<option value="10080">7 дней</option>
-</select>
-<input id="muteReason" maxlength="300" placeholder="Причина мута (необязательно)">
-<button class="publish" id="giveMuteButton" onclick="giveMute()">🔇 ВЫДАТЬ МУТ</button>
-<p id="muteStatus" role="status"></p>
-</div>
-<div class="card">
-<h3>Активные муты</h3>
-<button class="publish" id="refreshMutesButton" onclick="loadMutes()">↻ ОБНОВИТЬ СПИСОК</button>
-<div id="muteList"></div>
-</div>
-<div class="card">
-<p class="link-help">Бот удаляет новые сообщения участников с активным мутом. Модераторы, привязанные к сайту, не блокируются.</p>
-</div>
-</section>
-
 <section id="news" class="page">
 <h2>Новости семьи</h2>
 <div class="card">
@@ -261,6 +234,7 @@ function lockAdminAccess(){
 let moderators = [];
 
 let familyMembers = [];
+let familyMutes = [];
 let editingMemberId = null;
 
 async function memberRequest(path,options={}){
@@ -277,7 +251,8 @@ async function loadMembers(){
  const status=document.getElementById('memberStatus');
  status.textContent='Загружаем состав семьи...';
  try{
-  familyMembers=await memberRequest('/api/members');
+  const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
+  familyMembers=results[0];familyMutes=results[1];
   document.getElementById('memberEditor').hidden=false;
   document.getElementById('memberListCard').hidden=false;
   renderMembers();
@@ -302,10 +277,30 @@ function renderMembers(){
   const actions=document.createElement('div');actions.className='actions';
   const edit=document.createElement('button');edit.textContent='Изменить';edit.onclick=()=>startMemberEdit(m.id);
   const remove=document.createElement('button');remove.textContent='Исключить';remove.className='delete';remove.onclick=()=>deleteMember(m.id);
-  actions.append(edit,remove);item.append(info,actions);list.append(item);
+  actions.append(edit,remove);
+  if(m.vk_id){
+   const activeMute=familyMutes.find(x=>String(x.vk_id)===String(m.vk_id));
+   if(activeMute){
+    const mutedLabel=document.createElement('div');mutedLabel.className='rank';
+    mutedLabel.textContent='🔇 Мут до '+new Date(activeMute.expires_at).toLocaleString('ru-RU');
+    const unmute=document.createElement('button');unmute.textContent='Снять мут';unmute.className='delete';
+    unmute.onclick=()=>removeMemberMute(m.vk_id);
+    actions.append(mutedLabel,unmute);
+   }else{
+    const duration=document.createElement('select');duration.style.width='auto';duration.style.minWidth='130px';duration.style.margin='4px 0';
+    [['15','15 минут'],['60','1 час'],['1440','24 часа'],['10080','7 дней']].forEach(([v,label])=>{const o=document.createElement('option');o.value=v;o.textContent=label;duration.append(o);});
+    const reason=document.createElement('input');reason.placeholder='Причина мута';reason.maxLength=300;reason.style.width='min(220px,100%)';reason.style.margin='4px 0';
+    const mute=document.createElement('button');mute.textContent='🔇 Выдать мут';
+    mute.onclick=()=>giveMemberMute(m.vk_id,duration.value,reason.value,mute);
+    actions.append(duration,reason,mute);
+   }
+  }else{
+   const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы выдать мут, сначала укажи VK ID участника.';
+   actions.append(hint);
+  }
+  item.append(info,actions);list.append(item);
  });
 }
-
 async function saveMember(){
  const nickname=document.getElementById('memberNickname').value.trim();
  const rank=Number(document.getElementById('memberRank').value);
@@ -348,7 +343,8 @@ function cancelMemberEdit(){
 }
 
 async function refreshMembers(){
- familyMembers=await memberRequest('/api/members');renderMembers();
+ const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
+ familyMembers=results[0];familyMutes=results[1];renderMembers();
 }
 
 async function deleteMember(id){
@@ -669,88 +665,24 @@ async function rejectLink(code){
 }
 
 
-// Управление мутами
-async function giveMute(){
- const vkId=document.getElementById('muteVkId').value.trim();
- const duration=Number(document.getElementById('muteDuration').value);
- const reason=document.getElementById('muteReason').value.trim();
- const status=document.getElementById('muteStatus');
- const button=document.getElementById('giveMuteButton');
- if(!/^[0-9]+$/.test(vkId)||Number(vkId)<=0){
-  status.textContent='Введи корректный числовой VK ID.';
-  return;
- }
+// Муты прямо из карточки участника
+async function giveMemberMute(vkId,duration,reason,button){
+ if(!adminPassword()){document.getElementById('memberStatus').textContent='Сначала подтверди пароль во вкладке «Доступ».';return;}
+ if(!confirm('Выдать мут этому участнику?'))return;
  button.disabled=true;
- status.textContent='Выдаём мут...';
  try{
-  const result=await moderatorRequest('/api/mutes',{
-   method:'POST',
-   body:JSON.stringify({vk_id:Number(vkId),duration_minutes:duration,reason})
-  });
-  status.textContent='✓ Мут выдан до '+new Date(result.expires_at).toLocaleString('ru-RU');
-  document.getElementById('muteVkId').value='';
-  document.getElementById('muteReason').value='';
-  await loadMutes();
- }catch(error){
-  status.textContent='Ошибка: '+error.message;
- }finally{
-  button.disabled=false;
- }
+  await memberRequest('/api/mutes',{method:'POST',body:JSON.stringify({vk_id:Number(vkId),duration_minutes:Number(duration),reason})});
+  await refreshMembers();
+  document.getElementById('memberStatus').textContent='✓ Мут выдан участнику.';
+ }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;button.disabled=false;}
 }
-
-async function loadMutes(){
- const container=document.getElementById('muteList');
- const button=document.getElementById('refreshMutesButton');
- if(!container||!button)return;
- button.disabled=true;
- container.textContent='Загружаем...';
+async function removeMemberMute(vkId){
+ if(!confirm('Снять мут с этого участника?'))return;
  try{
-  const mutes=await moderatorRequest('/api/mutes');
-  container.innerHTML='';
-  if(!mutes.length){
-   container.textContent='Активных мутов нет.';
-   return;
-  }
-  mutes.forEach(m=>{
-   const item=document.createElement('div');
-   item.className='moderator-item';
-   const info=document.createElement('div');
-   info.className='moderator-info';
-   const name=document.createElement('strong');
-   name.textContent='VK ID: '+m.vk_id;
-   const expiry=document.createElement('div');
-   expiry.className='rank';
-   expiry.textContent='До: '+new Date(m.expires_at).toLocaleString('ru-RU');
-   const reason=document.createElement('div');
-   reason.className='muted';
-   reason.textContent='Причина: '+(m.reason||'не указана');
-   info.append(name,expiry,reason);
-   const actions=document.createElement('div');
-   actions.className='actions';
-   const remove=document.createElement('button');
-   remove.textContent='Снять мут';
-   remove.className='delete';
-   remove.onclick=()=>removeMute(m.vk_id);
-   actions.append(remove);
-   item.append(info,actions);
-   container.append(item);
-  });
- }catch(error){
-  container.textContent='Ошибка: '+error.message;
- }finally{
-  button.disabled=false;
- }
-}
-
-async function removeMute(vkId){
- if(!confirm('Снять мут с VK ID '+vkId+'?'))return;
- try{
-  await moderatorRequest('/api/mutes/'+vkId,{method:'DELETE'});
-  await loadMutes();
-  document.getElementById('muteStatus').textContent='✓ Мут снят.';
- }catch(error){
-  document.getElementById('muteStatus').textContent='Ошибка: '+error.message;
- }
+  await memberRequest('/api/mutes/'+vkId,{method:'DELETE'});
+  await refreshMembers();
+  document.getElementById('memberStatus').textContent='✓ Мут снят.';
+ }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;}
 }
 
 // Публикация объявления в VK
