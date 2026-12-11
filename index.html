@@ -12,12 +12,9 @@ body{margin:0;background:radial-gradient(ellipse at 50% 0%,#321052 0%,transparen
 header{text-align:center;padding:38px 15px 28px;border-bottom:1px solid #7923a9;box-shadow:0 0 25px #9d20e855}
 .logo{font-size:38px;font-weight:bold;letter-spacing:3px;color:#e4b5ff;text-shadow:0 0 8px #c34aff,0 0 20px #a020f0,0 0 40px #a020f0}
 header p{color:#c4a4dc;letter-spacing:2px;font-size:12px}
-nav{display:grid;grid-template-columns:auto auto minmax(20px,1fr) auto auto auto;align-items:center;gap:10px;padding:17px 22px;background:#0c0714ee;border-bottom:1px solid #562276;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
+nav{display:flex;justify-content:center;align-items:center;gap:10px;padding:17px 22px;background:#0c0714ee;border-bottom:1px solid #562276;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
 nav button{padding:12px 19px;background:#170c24;border:1px solid #672b91;border-radius:9px;color:#e9caff;cursor:pointer;transition:.25s;font-size:14px}
-nav .nav-home{grid-column:3;justify-self:center}
-nav .nav-right:first-of-type{grid-column:4}
-nav .nav-right:last-of-type{grid-column:5}
-nav .nav-access{grid-column:6;justify-self:end;margin-left:12px}
+nav .nav-access{position:absolute;right:22px;margin-left:0}
 nav button:hover,nav button.selected{background:#7d20b5;color:white;box-shadow:0 0 10px #b33cff,0 0 25px #9b24d9;border-color:#df9cff}
 main{max-width:1150px;margin:auto;padding:35px 22px}
 .page{display:none;animation:appear .3s ease}
