@@ -320,7 +320,7 @@ function renderMembers(){
   const remove=document.createElement('button');remove.textContent='Исключить';remove.className='delete';remove.onclick=()=>deleteMember(m.id);
   actions.append(edit,remove);
   if(m.vk_id){
-   const moderationHint=document.createElement('div');moderationHint.className='muted';moderationHint.textContent='Муты и баны — в компактных вкладках выше.';actions.append(moderationHint);
+
   }else{
    const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы управлять мутом или баном, сначала укажи VK ID участника.';actions.append(hint);
   }
@@ -444,12 +444,23 @@ let editingModeratorId = null;
 
 function openFamilyMembers(){showPage('members',document.querySelector('.nav-members'));}
 
+const ACTIVE_PAGE_KEY='soprano_active_page';
 function showPage(id,button){
+ const page=document.getElementById(id);
+ if(!page)return;
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('selected'));
- document.getElementById(id).classList.add('active');
+ page.classList.add('active');
  if(button)button.classList.add('selected');
+ sessionStorage.setItem(ACTIVE_PAGE_KEY,id);
 }
+function restoreActivePage(){
+ const saved=sessionStorage.getItem(ACTIVE_PAGE_KEY);
+ const page=saved&&document.getElementById(saved)?saved:'home';
+ const navButton=document.querySelector('nav button[onclick*="showPage(\\''+page+'\\'"]');
+ showPage(page,navButton);
+}
+
 
 async function moderatorRequest(path,options={}){
  const response=await fetch(API+path,{
@@ -796,6 +807,9 @@ async function removeMemberMute(vkId){
   document.getElementById('memberStatus').textContent='✓ Мут снят.';
  }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;}
 }
+
+// Восстанавливаем открытую вкладку после обновления страницы.
+restoreActivePage();
 
 // Публикация объявления в VK
 async function publishAnnouncement(){
