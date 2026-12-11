@@ -60,9 +60,22 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button onclick="showPage('mutes',this)">🔇 Муты</button>
 <button onclick="showPage('news',this)">▣ Новости</button>
 <button onclick="showPage('vk',this)">◈ VK</button>
+<button onclick="showPage('access',this)">🔐 Доступ</button>
 </nav>
 
 <main>
+
+<section id="access" class="page">
+<h2>Доступ администратора</h2>
+<div class="card">
+<h3>Единый вход в управление</h3>
+<p>Введи пароль здесь один раз. Он будет действовать до закрытия вкладки браузера.</p>
+<input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Пароль администратора">
+<button class="publish" onclick="unlockAdminAccess()">♛ ПОДТВЕРДИТЬ ДОСТУП</button>
+<button class="publish" onclick="lockAdminAccess()" style="margin-left:8px">ВЫЙТИ</button>
+<p id="adminAccessStatus" role="status">Доступ не подтверждён.</p>
+</div>
+</section>
 
 <section id="home" class="page active">
 <h2>Главная панель</h2>
@@ -89,9 +102,8 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <div class="card">
 <h3>Управление составом Soprano</h3>
 <p>Добавляй участников и назначай им ранг от 1 до 10.</p>
-<input id="memberPassword" type="password" autocomplete="off" placeholder="Пароль администратора">
-<button class="publish" onclick="loadMembers()">♛ ВОЙТИ И ЗАГРУЗИТЬ СОСТАВ</button>
-<p id="memberStatus" role="status">Введи пароль администратора для управления составом.</p>
+<button class="publish" onclick="loadMembers()">♛ ЗАГРУЗИТЬ СОСТАВ</button>
+<p id="memberStatus" role="status">Сначала подтверди пароль во вкладке «Доступ».</p>
 </div>
 <div class="card" id="memberEditor" hidden>
 <h3 id="memberEditorTitle">Добавить участника</h3>
@@ -126,9 +138,8 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <div class="card">
 <h3>Администрация семьи</h3>
 <p>Управление модераторами 9–10 рангов.</p>
-<input id="moderatorPassword" type="password" autocomplete="off" placeholder="Пароль администратора">
-<button class="publish" onclick="loadModerators()">♛ ВОЙТИ И ЗАГРУЗИТЬ СПИСОК</button>
-<p id="moderatorStatus" role="status">Введи пароль администратора, чтобы управлять списком.</p>
+<button class="publish" onclick="loadModerators()">♛ ЗАГРУЗИТЬ СПИСОК</button>
+<p id="moderatorStatus" role="status">Сначала подтверди пароль во вкладке «Доступ».</p>
 </div>
 
 <div class="card" id="moderatorEditor" hidden>
@@ -219,24 +230,33 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <script>
 const API = 'https://hellotihsmysyte.onrender.com';
 
-// Временное сохранение пароля администратора в рамках открытой вкладки.
+// Единый пароль администратора хранится только в sessionStorage текущей вкладки.
 const ADMIN_SESSION_KEY = 'soprano_admin_session_password';
-function restoreAdminSession(){
- const saved = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
- ['memberPassword','moderatorPassword'].forEach(id=>{
-  const field=document.getElementById(id);
-  if(field && !field.value) field.value=saved;
-  if(field) field.addEventListener('input',()=>{
-   const value=field.value;
-   sessionStorage.setItem(ADMIN_SESSION_KEY,value);
-   ['memberPassword','moderatorPassword'].forEach(otherId=>{
-    const other=document.getElementById(otherId);
-    if(other && other!==field) other.value=value;
-   });
+function adminPassword(){ return sessionStorage.getItem(ADMIN_SESSION_KEY) || ''; }
+function memberPassword(){ return adminPassword(); }
+function moderatorPassword(){ return adminPassword(); }
+
+async function unlockAdminAccess(){
+ const password=document.getElementById('adminPasswordInput').value;
+ const status=document.getElementById('adminAccessStatus');
+ if(!password){status.textContent='Введи пароль администратора.';return;}
+ status.textContent='Проверяем пароль...';
+ try{
+  const response=await fetch(API+'/api/link-requests',{
+   headers:{'X-Announce-Password':password}
   });
- });
+  const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
+  if(!response.ok)throw new Error(result.error||'Неверный пароль или ошибка доступа');
+  sessionStorage.setItem(ADMIN_SESSION_KEY,password);
+  document.getElementById('adminPasswordInput').value='';
+  status.textContent='✓ Доступ подтверждён. Теперь пароль не нужно вводить в других разделах.';
+ }catch(error){status.textContent='Ошибка: '+error.message;}
 }
-document.addEventListener('DOMContentLoaded',restoreAdminSession);
+function lockAdminAccess(){
+ sessionStorage.removeItem(ADMIN_SESSION_KEY);
+ document.getElementById('adminPasswordInput').value='';
+ document.getElementById('adminAccessStatus').textContent='Доступ закрыт.';
+}
 
 let moderators = [];
 
@@ -348,10 +368,6 @@ function showPage(id,button){
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('selected'));
  document.getElementById(id).classList.add('active');
  if(button)button.classList.add('selected');
-}
-
-function moderatorPassword(){
- return document.getElementById('moderatorPassword').value;
 }
 
 async function moderatorRequest(path,options={}){
