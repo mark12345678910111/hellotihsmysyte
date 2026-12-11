@@ -133,6 +133,43 @@ async function removeVkChatUser(chatId, userId) {
   return response.json();
 }
 
+// Публичные аватарки VK для участников сайта (токен остаётся только на сервере).
+const vkAvatarCache = new Map();
+app.get("/api/avatars", async (req, res) => {
+  try {
+    const ids = [...new Set(String(req.query.ids || "").split(",").map(x => x.trim()).filter(x => /^\d{1,15}$/.test(x)))].slice(0, 100);
+    if (!ids.length || !VK_ACCESS_TOKEN) return res.json({ avatars: {} });
+    const now = Date.now();
+    const avatars = {};
+    const missing = [];
+    for (const id of ids) {
+      const cached = vkAvatarCache.get(id);
+      if (cached && cached.expiresAt > now) avatars[id] = cached.url;
+      else missing.push(id);
+    }
+    if (missing.length) {
+      const params = new URLSearchParams({ user_ids: missing.join(","), fields: "photo_100", access_token: VK_ACCESS_TOKEN, v: "5.199" });
+      const response = await fetch("https://api.vk.com/method/users.get", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: params });
+      const result = await response.json();
+      if (result.error) throw new Error(result.error.error_msg || "VK API error");
+      for (const user of result.response || []) {
+        const url = user.photo_100 || "";
+        avatars[String(user.id)] = url;
+        vkAvatarCache.set(String(user.id), { url, expiresAt: now + 10 * 60 * 1000 });
+      }
+      for (const id of missing) if (!(id in avatars)) {
+        avatars[id] = "";
+        vkAvatarCache.set(id, { url: "", expiresAt: now + 2 * 60 * 1000 });
+      }
+    }
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.json({ avatars });
+  } catch (error) {
+    console.error("VK avatars error:", error);
+    res.status(502).json({ error: "Не удалось загрузить аватарки VK" });
+  }
+});
+
 // Проверка сервера
 app.get("/api/status", (req, res) => {
   res.json({
