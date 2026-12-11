@@ -821,31 +821,38 @@ app.post("/vk/callback", async (req, res) => {
         const amount = Number(durationToken.replace(/[mh]$/, ""));
         const unit = unitMatch?.[0] || "m";
         const duration = amount * (unit === "h" ? 60 : 1);
-        const nickname = moderationCommand[3].trim();
+        const targetInput = moderationCommand[3].trim();
         const reason = moderationCommand[4].trim().slice(0, 300);
 
         if (!Number.isSafeInteger(duration) || duration < 1 || duration > 43200) {
-          await sendVkMessage(peerId, "Укажи срок от 1 минуты до 30 дней. Примеры: /ban 15m Nick Причина или /mute 1h Nick Причина");
+          await sendVkMessage(peerId, "Укажи срок от 1 минуты до 30 дней. Примеры: /ban 15m Nick Причина или /mute 1h 123456 Причина");
           return res.send("ok");
         }
 
+        // Цель можно указать точным ником из состава семьи или числовым VK ID.
+        const isVkId = /^\\d+$/.test(targetInput);
         const targets = await supabaseRequest(
           "family_members",
-          "?nickname=eq." + encodeURIComponent(nickname) + "&select=id,nickname,vk_id"
+          (isVkId
+            ? "?vk_id=eq." + encodeURIComponent(targetInput)
+            : "?nickname=eq." + encodeURIComponent(targetInput)) + "&select=id,nickname,vk_id"
         );
         if (!targets.length) {
-          await sendVkMessage(peerId, "Не нашёл участника с ником «" + nickname + "» в составе семьи.");
+          await sendVkMessage(peerId, isVkId
+            ? "Не нашёл участника с VK ID " + targetInput + " в составе семьи на сайте."
+            : "Не нашёл участника с ником «" + targetInput + "» в составе семьи.");
           return res.send("ok");
         }
         if (targets.length > 1) {
-          await sendVkMessage(peerId, "Нашёл несколько участников с таким ником. Уточни ник в составе семьи.");
+          await sendVkMessage(peerId, "Нашёл несколько участников с таким значением. Укажи точный VK ID участника.");
           return res.send("ok");
         }
 
         const target = targets[0];
         const targetVkId = Number(target.vk_id);
+        const targetName = target.nickname || ("VK ID " + targetVkId);
         if (!Number.isSafeInteger(targetVkId) || targetVkId <= 0) {
-          await sendVkMessage(peerId, "У участника «" + nickname + "» не указан VK ID на сайте.");
+          await sendVkMessage(peerId, "У участника «" + targetName + "» не указан корректный VK ID на сайте.");
           return res.send("ok");
         }
         const targetModerator = await supabaseRequest(
@@ -874,9 +881,9 @@ app.post("/vk/callback", async (req, res) => {
           const removal = await removeVkChatUser(1, targetVkId);
           if (removal.error) {
             console.error("VK command ban removal error:", JSON.stringify(removal.error));
-            await sendVkMessage(peerId, "⚠️ Бан для «" + nickname + "» сохранён на " + duration + " мин., но VK не смог исключить участника: " + (removal.error.error_msg || "ошибка VK"));
+            await sendVkMessage(peerId, "⚠️ Бан для «" + targetName + "» сохранён на " + duration + " мин., но VK не смог исключить участника: " + (removal.error.error_msg || "ошибка VK"));
           } else {
-            await sendVkMessage(peerId, "🔨 «" + nickname + "» забанен на " + duration + " мин.\nПричина: " + reason);
+            await sendVkMessage(peerId, "🔨 «" + targetName + "» забанен на " + duration + " мин.\nПричина: " + reason);
           }
         } else {
           await supabaseRequest("mutes", "?on_conflict=vk_id", {
@@ -888,7 +895,7 @@ app.post("/vk/callback", async (req, res) => {
               expires_at: expiresAt
             })
           });
-          await sendVkMessage(peerId, "🔇 «" + nickname + "» получил мут на " + duration + " мин.\nПричина: " + reason);
+          await sendVkMessage(peerId, "🔇 «" + targetName + "» получил мут на " + duration + " мин.\nПричина: " + reason);
         }
         return res.send("ok");
       }
