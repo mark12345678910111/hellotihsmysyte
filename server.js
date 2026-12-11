@@ -978,7 +978,35 @@ app.post("/vk/callback", async (req, res) => {
         const sopranchikMatch = normalizedText.match(/^сопранчик(?:[!,.?;:]?)(?:\s+(.*))?$/i);
         if (sopranchikMatch) {
           const request = (sopranchikMatch[1] || "").trim().replace(/[!?.,]+$/g, "").toLowerCase();
-          if (request === "help" || request === "помощь" || request === "команды") {
+          if (request === "состав") {
+            const members = await supabaseRequest(
+              "family_members",
+              "?select=nickname,rank,vk_id&order=rank.asc,nickname.asc"
+            );
+            if (!members.length) {
+              await sendVkMessage(message.peer_id, "♛ Состав семьи пока пуст.");
+            } else {
+              const lines = members.map((member, index) =>
+                (index + 1) + ". " + member.nickname +
+                " — VK ID: " + (member.vk_id || "не указан")
+              );
+              const header = "♛ СОСТАВ СЕМЬИ ♛\\n\\nВсего участников: " + members.length + "\\n\\n";
+              const chunks = [];
+              let current = header;
+              for (const line of lines) {
+                const addition = line + "\\n";
+                if (current.length + addition.length > 3500 && current !== header) {
+                  chunks.push(current.trimEnd());
+                  current = "♛ СОСТАВ СЕМЬИ (продолжение) ♛\\n\\n";
+                }
+                current += addition;
+              }
+              if (current.trim()) chunks.push(current.trimEnd());
+              for (const chunk of chunks) {
+                await sendVkMessage(message.peer_id, chunk);
+              }
+            }
+          } else if (request === "help" || request === "помощь" || request === "команды") {
             await sendVkMessage(
               message.peer_id,
               "♛ СОПРАНЧИК — СПРАВКА ♛\n\n" +
@@ -999,6 +1027,8 @@ app.post("/vk/callback", async (req, res) => {
               "m — минуты, h — часы.\n" +
               "Максимальный срок — 30 дней.\n\n" +
               "Укажи вместо *ник или айди* точный ник участника или его VK ID.\n\n" +
+              "👥 СОСТАВ СЕМЬИ\\n" +
+              "сопранчик состав — показать всех участников и их VK ID.\\n\\n" +
               "🔐 Команды доступны только привязанным модераторам."
             );
           } else {
