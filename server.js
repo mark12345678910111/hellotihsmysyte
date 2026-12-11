@@ -101,10 +101,10 @@ async function sendVkMessage(peerId, message) {
 
 
 // Удаление сообщения участника, находящегося в муте
-async function deleteVkMessage(peerId, messageId) {
+async function deleteVkMessage(peerId, conversationMessageId) {
   const params = new URLSearchParams({
     peer_id: String(peerId),
-    message_ids: String(messageId),
+    cmids: String(conversationMessageId),
     delete_for_all: "1",
     access_token: VK_ACCESS_TOKEN || "",
     v: "5.199"
@@ -583,8 +583,9 @@ app.post("/vk/callback", async (req, res) => {
               "&select=vk_id"
           );
           if (activeMutes.length) {
-            if (message.id) {
-              const deletion = await deleteVkMessage(message.peer_id, message.id);
+            const conversationMessageId = Number(message.conversation_message_id);
+            if (conversationMessageId > 0) {
+              const deletion = await deleteVkMessage(message.peer_id, conversationMessageId);
               if (deletion.error) console.error("VK delete error:", deletion.error);
             }
             return res.send("ok");
