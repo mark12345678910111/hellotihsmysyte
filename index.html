@@ -311,15 +311,15 @@ function playClickSound(){
   const gain=clickAudioContext.createGain();
   const filter=clickAudioContext.createBiquadFilter();
   const volume=clickVolume/100;
-  osc.type='triangle';
-  osc.frequency.setValueAtTime(118,now);
-  osc.frequency.exponentialRampToValueAtTime(66,now+0.095);
-  filter.type='lowpass';filter.frequency.setValueAtTime(420,now);
+  osc.type='sine';
+  osc.frequency.setValueAtTime(105,now);
+  osc.frequency.exponentialRampToValueAtTime(78,now+0.12);
+  filter.type='lowpass';filter.frequency.setValueAtTime(300,now);
   gain.gain.setValueAtTime(0.0001,now);
-  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002,0.13*volume),now+0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.12);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0001,0.045*volume),now+0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.16);
   osc.connect(filter);filter.connect(gain);gain.connect(clickAudioContext.destination);
-  osc.start(now);osc.stop(now+0.125);
+  osc.start(now);osc.stop(now+0.17);
  }catch(error){/* Звук необязателен: интерфейс продолжает работать и без него. */}
 }
 function toggleClickSound(){
