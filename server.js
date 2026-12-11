@@ -441,6 +441,80 @@ app.delete(
 );
 
 
+
+// Состав семьи
+app.get("/api/members", async (req, res) => {
+  try {
+    const data = await supabaseRequest(
+      "family_members",
+      "?select=id,nickname,rank,vk_id,created_at&order=rank.desc,nickname.asc"
+    );
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось загрузить состав семьи" });
+  }
+});
+
+app.post("/api/members", checkModeratorPassword, async (req, res) => {
+  try {
+    const nickname = typeof req.body.nickname === "string" ? req.body.nickname.trim() : "";
+    const rank = Number(req.body.rank);
+    const rawVkId = req.body.vk_id;
+    const vkId = rawVkId === "" || rawVkId == null ? null : Number(rawVkId);
+    if (!nickname || nickname.length > 50 || !Number.isInteger(rank) || rank < 1 || rank > 10 ||
+        (vkId !== null && (!Number.isSafeInteger(vkId) || vkId <= 0))) {
+      return res.status(400).json({ error: "Проверь ник, ранг от 1 до 10 и VK ID" });
+    }
+    const data = await supabaseRequest("family_members", "", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ nickname, rank, vk_id: vkId })
+    });
+    res.status(201).json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось добавить участника" });
+  }
+});
+
+app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
+  try {
+    if (!/^\\d+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
+    const nickname = typeof req.body.nickname === "string" ? req.body.nickname.trim() : "";
+    const rank = Number(req.body.rank);
+    const rawVkId = req.body.vk_id;
+    const vkId = rawVkId === "" || rawVkId == null ? null : Number(rawVkId);
+    if (!nickname || nickname.length > 50 || !Number.isInteger(rank) || rank < 1 || rank > 10 ||
+        (vkId !== null && (!Number.isSafeInteger(vkId) || vkId <= 0))) {
+      return res.status(400).json({ error: "Проверь ник, ранг от 1 до 10 и VK ID" });
+    }
+    const data = await supabaseRequest("family_members", "?id=eq." + req.params.id, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ nickname, rank, vk_id: vkId })
+    });
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось изменить участника" });
+  }
+});
+
+app.delete("/api/members/:id", checkModeratorPassword, async (req, res) => {
+  try {
+    if (!/^\\d+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
+    const data = await supabaseRequest("family_members", "?id=eq." + req.params.id, {
+      method: "DELETE",
+      headers: { Prefer: "return=representation" }
+    });
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось удалить участника" });
+  }
+});
+
 // Список активных мутов
 app.get("/api/mutes", checkModeratorPassword, async (req, res) => {
   try {
