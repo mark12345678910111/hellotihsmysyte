@@ -330,7 +330,7 @@ function toggleClickSound(){
 }
 document.addEventListener('click',event=>{
  if(event.target.closest('#soundToggle,#soundPanel'))return;
- if(event.target.closest('button,a,[role="button"],.member-tool-trigger,.member-add-trigger'))playClickSound();
+ playClickSound();
 });
 document.addEventListener('DOMContentLoaded',updateSoundToggle);
 const API = 'https://hellotihsmysyte.onrender.com';
