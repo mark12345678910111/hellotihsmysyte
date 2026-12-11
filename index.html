@@ -71,19 +71,32 @@ textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px
 .muted{color:var(--muted)}
 .link-help{line-height:1.6;color:#cbb6dc}
 footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344;font-size:12px}
-.sound-toggle{position:fixed;right:22px;bottom:22px;z-index:100;width:54px;height:54px;border:1px solid #a85acb;border-radius:50%;background:linear-gradient(145deg,#24102f,#0c0714);color:#e7baff;box-shadow:0 0 16px #a020f066,inset 0 0 10px #9b20e822;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;transition:.2s}
+.sound-control{position:fixed;right:22px;bottom:22px;z-index:100}
+.sound-toggle{width:54px;height:54px;border:1px solid #a85acb;border-radius:50%;background:linear-gradient(145deg,#24102f,#0c0714);color:#e7baff;box-shadow:0 0 16px #a020f066,inset 0 0 10px #9b20e822;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;transition:.2s}
 .sound-toggle:hover{transform:translateY(-3px);border-color:#e6aaff;box-shadow:0 0 24px #c34aff99}
-.sound-toggle[aria-pressed="false"]{color:#8f8299;border-color:#55445f;box-shadow:0 0 8px #0008}
 .sound-toggle .sound-state{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:#a020f0;border:2px solid #10091b;font-size:10px;line-height:13px;color:white}
-.sound-toggle[aria-pressed="false"] .sound-state{background:#65576d}
-@media(max-width:760px){.sound-toggle{right:14px;bottom:14px;width:48px;height:48px}}
+.sound-panel{position:absolute;right:0;bottom:66px;width:230px;padding:15px;border:1px solid #713a91;border-radius:13px;background:linear-gradient(145deg,#1c1028,#0c0714);box-shadow:0 8px 30px #000b,0 0 16px #a020f033;color:#eadcf4}
+.sound-panel[hidden]{display:none}
+.sound-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;font-weight:700}
+.sound-power{border:1px solid #8e45b2;border-radius:7px;background:#301440;color:#f0d7ff;padding:6px 9px;cursor:pointer}
+.sound-power[aria-pressed="false"]{border-color:#55445f;background:#17121b;color:#9c91a3}
+.sound-volume-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#cbb6dc;margin-bottom:8px}
+.sound-panel input[type="range"]{width:100%;accent-color:#b34be0;cursor:pointer}
+@media(max-width:760px){.sound-control{right:14px;bottom:14px}.sound-toggle{width:48px;height:48px}.sound-panel{bottom:60px}}
 @media(max-width:760px){.logo{font-size:25px;letter-spacing:1px}nav{position:relative;display:flex;justify-content:center;flex-wrap:wrap;gap:7px;padding:12px}nav button{flex:1 1 42%;padding:12px 6px}nav .nav-home{order:0}nav .nav-left{order:1}nav .nav-right{order:2}nav .nav-access{position:static;order:3;flex:0 1 42%;margin:0}main{padding:22px 14px}.moderator-item{align-items:flex-start}}
 </style>
 </head>
 <body>
-<button class="sound-toggle" id="soundToggle" type="button" aria-label="Выключить звуки" aria-pressed="true" title="Звуки включены" onclick="toggleClickSound()">
-<span aria-hidden="true">♬</span><span class="sound-state" id="soundState">✓</span>
-</button>
+<div class="sound-control">
+ <div class="sound-panel" id="soundPanel" hidden>
+  <div class="sound-panel-head"><span>♬ Звук интерфейса</span><button class="sound-power" id="soundPower" type="button" aria-pressed="true" onclick="toggleClickSound()">Вкл.</button></div>
+  <div class="sound-volume-row"><label for="soundVolume">Громкость</label><strong id="soundVolumeValue">35%</strong></div>
+  <input id="soundVolume" type="range" min="0" max="100" value="35" oninput="setClickVolume(this.value)">
+ </div>
+ <button class="sound-toggle" id="soundToggle" type="button" aria-label="Настройки звука" aria-expanded="false" title="Настройки звука" onclick="toggleSoundPanel()">
+  <span aria-hidden="true">♬</span><span class="sound-state" id="soundState">✓</span>
+ </button>
+</div>
 
 <header>
 <div class="logo">♛ SOPRANO CONTROL</div>
@@ -253,20 +266,41 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <footer>SOPRANO CONTROL ♛ · ARIZONA RP · SERVER 28</footer>
 
 <script>
-// Короткий низкий щелчок в стиле интерфейса Soprano.
+// Низкий щелчок и настройки громкости интерфейса.
 let clickSoundEnabled = localStorage.getItem('soprano_click_sound') !== 'off';
+let clickVolume = Math.max(0,Math.min(100,Number(localStorage.getItem('soprano_click_volume') ?? 35)));
 let clickAudioContext = null;
 function updateSoundToggle(){
  const button=document.getElementById('soundToggle');
  const state=document.getElementById('soundState');
- if(!button||!state)return;
- button.setAttribute('aria-pressed',String(clickSoundEnabled));
- button.setAttribute('aria-label',clickSoundEnabled?'Выключить звуки':'Включить звуки');
- button.title=clickSoundEnabled?'Звуки включены':'Звуки выключены';
- state.textContent=clickSoundEnabled?'✓':'×';
+ const power=document.getElementById('soundPower');
+ const slider=document.getElementById('soundVolume');
+ const value=document.getElementById('soundVolumeValue');
+ if(button&&state){
+  state.textContent=clickSoundEnabled?'✓':'×';
+  state.style.background=clickSoundEnabled?'#a020f0':'#65576d';
+ }
+ if(power){
+  power.setAttribute('aria-pressed',String(clickSoundEnabled));
+  power.textContent=clickSoundEnabled?'Вкл.':'Выкл.';
+ }
+ if(slider)slider.value=String(clickVolume);
+ if(value)value.textContent=clickVolume+'%';
+}
+function toggleSoundPanel(){
+ const panel=document.getElementById('soundPanel');
+ const button=document.getElementById('soundToggle');
+ if(!panel||!button)return;
+ panel.hidden=!panel.hidden;
+ button.setAttribute('aria-expanded',String(!panel.hidden));
+}
+function setClickVolume(value){
+ clickVolume=Math.max(0,Math.min(100,Number(value)||0));
+ localStorage.setItem('soprano_click_volume',String(clickVolume));
+ updateSoundToggle();
 }
 function playClickSound(){
- if(!clickSoundEnabled)return;
+ if(!clickSoundEnabled||clickVolume<=0)return;
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass)return;
@@ -276,12 +310,13 @@ function playClickSound(){
   const osc=clickAudioContext.createOscillator();
   const gain=clickAudioContext.createGain();
   const filter=clickAudioContext.createBiquadFilter();
+  const volume=clickVolume/100;
   osc.type='triangle';
   osc.frequency.setValueAtTime(118,now);
   osc.frequency.exponentialRampToValueAtTime(66,now+0.095);
   filter.type='lowpass';filter.frequency.setValueAtTime(420,now);
   gain.gain.setValueAtTime(0.0001,now);
-  gain.gain.exponentialRampToValueAtTime(0.13,now+0.006);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002,0.13*volume),now+0.006);
   gain.gain.exponentialRampToValueAtTime(0.0001,now+0.12);
   osc.connect(filter);filter.connect(gain);gain.connect(clickAudioContext.destination);
   osc.start(now);osc.stop(now+0.125);
@@ -294,11 +329,10 @@ function toggleClickSound(){
  if(clickSoundEnabled)playClickSound();
 }
 document.addEventListener('click',event=>{
- if(event.target.closest('#soundToggle'))return;
+ if(event.target.closest('#soundToggle,#soundPanel'))return;
  if(event.target.closest('button,a,[role="button"],.member-tool-trigger,.member-add-trigger'))playClickSound();
 });
 document.addEventListener('DOMContentLoaded',updateSoundToggle);
-
 const API = 'https://hellotihsmysyte.onrender.com';
 
 // Единый пароль администратора хранится только в sessionStorage текущей вкладки.
