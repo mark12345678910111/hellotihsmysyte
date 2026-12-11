@@ -1,6 +1,5 @@
 
 const express = require("express");
-const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,22 +17,56 @@ app.get("/api/status", (req, res) => {
   });
 });
 
-// VK Callback API
-app.post("/vk/callback", (req, res) => {
+app.post("/vk/callback", async (req, res) => {
   const event = req.body;
 
   if (event.type === "confirmation") {
     return res.send(process.env.VK_CONFIRMATION_CODE || "");
   }
 
+  res.send("ok");
+
   if (event.type === "message_new") {
     const message = event.object?.message;
-    const text = message?.text || "";
+    if (!message) return;
+
+    const text = (message.text || "").trim().toLowerCase();
 
     console.log("Новое сообщение VK:", text);
-  }
 
-  res.send("ok");
+    if (text === "бот") {
+      try {
+        const params = new URLSearchParams({
+          access_token: process.env.VK_ACCESS_TOKEN || "",
+          peer_id: String(message.peer_id),
+          random_id: "0",
+          message: "SOPRANO CONTROL на связи! ♛",
+          v: "5.199"
+        });
+
+        const response = await fetch(
+          "https://api.vk.com/method/messages.send",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: params
+          }
+        );
+
+        const result = await response.json();
+
+        if (result.error) {
+          console.error("Ошибка VK:", result.error);
+        } else {
+          console.log("Ответ отправлен!", result.response);
+        }
+      } catch (error) {
+        console.error("Ошибка отправки:", error);
+      }
+    }
+  }
 });
 
 app.listen(PORT, "0.0.0.0", () => {
