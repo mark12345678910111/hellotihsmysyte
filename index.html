@@ -315,13 +315,19 @@ function renderMembers(){
   const rank=document.createElement('div');rank.className='rank';rank.textContent='Ранг '+m.rank;
   const vk=document.createElement('div');vk.className='muted';vk.textContent=m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан';
   info.append(name,rank,vk);
+  const activeMute=m.vk_id?familyMutes.find(x=>String(x.vk_id)===String(m.vk_id)):null;
+  if(activeMute){
+   const muted=document.createElement('div');muted.className='rank';muted.textContent='🔇 ЗАМЬЮЧЕН ДО '+new Date(activeMute.expires_at).toLocaleString('ru-RU');info.append(muted);
+   if(activeMute.reason){const why=document.createElement('div');why.className='muted';why.textContent='Причина мута: '+activeMute.reason;info.append(why);}
+  }
   const actions=document.createElement('div');actions.className='actions';
   const edit=document.createElement('button');edit.textContent='Изменить';edit.onclick=()=>startMemberEdit(m.id);
   const remove=document.createElement('button');remove.textContent='Исключить';remove.className='delete';remove.onclick=()=>deleteMember(m.id);
   actions.append(edit,remove);
-  if(m.vk_id){
-
-  }else{
+  if(activeMute){
+   const unmute=document.createElement('button');unmute.textContent='🔊 Размьютить';unmute.className='delete';unmute.onclick=()=>removeMemberMute(m.vk_id);actions.append(unmute);
+  }
+  if(!m.vk_id){
    const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы управлять мутом или баном, сначала укажи VK ID участника.';actions.append(hint);
   }
   item.append(info,actions);list.append(item);
