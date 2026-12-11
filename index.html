@@ -457,7 +457,7 @@ function showPage(id,button){
 function restoreActivePage(){
  const saved=sessionStorage.getItem(ACTIVE_PAGE_KEY);
  const page=saved&&document.getElementById(saved)?saved:'home';
- const navButton=document.querySelector('nav button[onclick*="showPage(\\''+page+'\\'"]');
+ const navButton=Array.from(document.querySelectorAll('nav button')).find(b=>(b.getAttribute('onclick')||'').includes("showPage('"+page+"'"));
  showPage(page,navButton);
 }
 
