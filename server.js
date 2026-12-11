@@ -741,18 +741,22 @@ app.post("/vk/callback", async (req, res) => {
 
       // Проверяем бан раньше мута и остальных команд
       if (peerId === 2000000001 && senderId > 0) {
-        const now = encodeURIComponent(new Date().toISOString());
-        const activeBans = await supabaseRequest(
-          "bans",
-          "?vk_id=eq." + senderId +
-            "&is_active=eq.true&or=(expires_at.is.null,expires_at.gt." + now + ")" +
-            "&select=vk_id,expires_at,reason"
-        );
-        console.log("Ban check - active ban matches:", activeBans.length);
-        if (activeBans.length) {
-          const removal = await removeVkChatUser(1, senderId);
-          console.log("VK ban removal response:", JSON.stringify(removal));
-          return res.send("ok");
+        try {
+          const now = encodeURIComponent(new Date().toISOString());
+          const activeBans = await supabaseRequest(
+            "bans",
+            "?vk_id=eq." + senderId +
+              "&is_active=eq.true&or=(expires_at.is.null,expires_at.gt." + now + ")" +
+              "&select=vk_id,expires_at,reason"
+          );
+          console.log("Ban check - active ban matches:", activeBans.length);
+          if (activeBans.length) {
+            const removal = await removeVkChatUser(1, senderId);
+            console.log("VK ban removal response:", JSON.stringify(removal));
+            return res.send("ok");
+          }
+        } catch (banError) {
+          console.error("Ban check failed; continuing with mute check:", banError);
         }
       }
 
