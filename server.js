@@ -798,6 +798,77 @@ app.post("/vk/callback", async (req, res) => {
         });
       }
 
+      // Команда /ban: доступна только привязанным модераторам
+      const banCommand = text.match(/^\/ban\s+(\d{1,5})\s+(\S+)\s+(.+)$/i);
+      if (banCommand && peerId === 2000000001 && senderId > 0) {
+        const moderator = await supabaseRequest(
+          "moderators",
+          "?vk_id=eq." + senderId + "&select=id"
+        );
+        if (!moderator.length) {
+          await sendVkMessage(peerId, "⛔ Команда /ban доступна только привязанным модераторам.");
+          return res.send("ok");
+        }
+
+        const duration = Number(banCommand[1]);
+        const nickname = banCommand[2].trim();
+        const reason = banCommand[3].trim().slice(0, 300);
+        if (!Number.isSafeInteger(duration) || duration < 1 || duration > 43200) {
+          await sendVkMessage(peerId, "Укажи срок от 1 до 43200 минут. Пример: /ban 15 Nick Причина");
+          return res.send("ok");
+        }
+
+        const targets = await supabaseRequest(
+          "family_members",
+          "?nickname=eq." + encodeURIComponent(nickname) + "&select=id,nickname,vk_id"
+        );
+        if (!targets.length) {
+          await sendVkMessage(peerId, "Не нашёл участника с ником «" + nickname + "» в составе семьи.");
+          return res.send("ok");
+        }
+        if (targets.length > 1) {
+          await sendVkMessage(peerId, "Нашёл несколько участников с таким ником. Уточни ник в составе семьи.");
+          return res.send("ok");
+        }
+
+        const target = targets[0];
+        const targetVkId = Number(target.vk_id);
+        if (!Number.isSafeInteger(targetVkId) || targetVkId <= 0) {
+          await sendVkMessage(peerId, "У участника «" + nickname + "» не указан VK ID на сайте.");
+          return res.send("ok");
+        }
+        const targetModerator = await supabaseRequest(
+          "moderators",
+          "?vk_id=eq." + targetVkId + "&select=id"
+        );
+        if (targetModerator.length) {
+          await sendVkMessage(peerId, "⛔ Нельзя выдать бан привязанному модератору.");
+          return res.send("ok");
+        }
+
+        const expiresAt = new Date(Date.now() + duration * 60 * 1000).toISOString();
+        await supabaseRequest("bans", "?on_conflict=vk_id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+          body: JSON.stringify({
+            vk_id: targetVkId,
+            reason,
+            expires_at: expiresAt,
+            is_active: true,
+            created_at: new Date().toISOString()
+          })
+        });
+
+        const removal = await removeVkChatUser(1, targetVkId);
+        if (removal.error) {
+          console.error("VK command ban removal error:", JSON.stringify(removal.error));
+          await sendVkMessage(peerId, "⚠️ Бан для «" + nickname + "» сохранён на " + duration + " мин., но VK не смог исключить участника: " + (removal.error.error_msg || "ошибка VK"));
+        } else {
+          await sendVkMessage(peerId, "🔨 «" + nickname + "» забанен на " + duration + " мин.\nПричина: " + reason);
+        }
+        return res.send("ok");
+      }
+
       // Команда привязки: привязка 1234abcd
       const match = text.match(/^привязка\s+([a-f0-9]{8})$/i);
 
