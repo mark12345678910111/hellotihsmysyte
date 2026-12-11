@@ -58,6 +58,9 @@ textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px
 .moderator-info strong{color:#e4b5ff;font-size:16px}
 .profile-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;border:2px solid #a94bd8;box-shadow:0 0 12px #a020f066;background:#170c24}
 .profile-avatar-placeholder{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #7132a0;background:#170c24;color:#c99be8;font-size:20px}
+.profile-vk-name{font-size:13px;color:#c8a9df;max-width:145px;overflow-wrap:anywhere;line-height:1.35}
+.profile-vk-name span{display:block;color:#8f78a3;font-size:11px;margin-bottom:3px}
+
 .member-profile,.moderator-profile{display:flex;align-items:center;gap:12px;min-width:0}
 
 .rank{color:#d45cff;font-size:13px;margin-top:6px}
@@ -284,6 +287,7 @@ let familyBans = [];
 let editingMemberId = null;
 
 const vkAvatarUrls = {};
+const vkProfileNames = {};
 async function loadVkAvatars(ids){
  const unique=[...new Set(ids.map(String).filter(id=>/^\d+$/.test(id)))];
  if(!unique.length)return;
@@ -293,6 +297,7 @@ async function loadVkAvatars(ids){
    if(!response.ok)continue;
    const result=await response.json();
    Object.assign(vkAvatarUrls,result.avatars||{});
+   Object.assign(vkProfileNames,result.profiles||{});
   }
  }catch(error){console.warn('Не удалось загрузить аватарки VK:',error);}
 }
@@ -348,6 +353,12 @@ function renderMembers(){
   const vk=document.createElement('div');vk.className='muted';vk.textContent=m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан';
   info.append(name,rank,vk);
   item.append(createProfileAvatar(m.vk_id,m.nickname));
+  if(m.vk_id){
+   const vkLabel=document.createElement('div');vkLabel.className='profile-vk-name';
+   const vkCaption=document.createElement('span');vkCaption.textContent='ВКонтакте';
+   const vkName=document.createElement('strong');vkName.textContent=vkProfileNames[String(m.vk_id)]?.name||'Имя не указано';
+   vkLabel.append(vkCaption,vkName);item.append(vkLabel);
+  }
   item.classList.add('member-profile');
   const activeMute=m.vk_id?familyMutes.find(x=>String(x.vk_id)===String(m.vk_id)):null;
   if(activeMute){
@@ -571,6 +582,12 @@ function renderModerators(){
 
   info.append(name,rank,vk);
   item.append(createProfileAvatar(m.vk_id,m.nickname));
+  if(m.vk_id){
+   const vkLabel=document.createElement('div');vkLabel.className='profile-vk-name';
+   const vkCaption=document.createElement('span');vkCaption.textContent='ВКонтакте';
+   const vkName=document.createElement('strong');vkName.textContent=vkProfileNames[String(m.vk_id)]?.name||'Имя не указано';
+   vkLabel.append(vkCaption,vkName);item.append(vkLabel);
+  }
   item.classList.add('moderator-profile');
 
   const actions=document.createElement('div');
