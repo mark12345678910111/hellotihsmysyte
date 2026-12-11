@@ -480,7 +480,7 @@ app.post("/api/members", checkModeratorPassword, async (req, res) => {
 
 app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
   try {
-    if (!/^\\d+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
+    if (!/^[0-9]+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
     const nickname = typeof req.body.nickname === "string" ? req.body.nickname.trim() : "";
     const rank = Number(req.body.rank);
     const rawVkId = req.body.vk_id;
@@ -503,7 +503,7 @@ app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
 
 app.delete("/api/members/:id", checkModeratorPassword, async (req, res) => {
   try {
-    if (!/^\\d+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
+    if (!/^[0-9]+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
     const data = await supabaseRequest("family_members", "?id=eq." + req.params.id, {
       method: "DELETE",
       headers: { Prefer: "return=representation" }
