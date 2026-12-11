@@ -159,18 +159,13 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <div class="moderation-modal-head"><h3>🔇 Управление мутами</h3><button class="moderation-modal-close" onclick="closeModerationModal('mute')">✕</button></div>
 <p class="muted">Выдача и снятие мута участников семьи.</p><div id="muteModalList"></div>
 </div></div>
-<div class="moderation-modal" id="banModal" hidden onclick="if(event.target===this)closeModerationModal('ban')">
-<div class="card moderation-modal-card">
-<div class="moderation-modal-head"><h3>🔨 Управление банами</h3><button class="moderation-modal-close" onclick="closeModerationModal('ban')">✕</button></div>
-<p class="muted">Временный бан или навсегда с исключением из беседы.</p><div id="banModalList"></div>
-</div></div>
 <div class="card" id="memberListCard" hidden>
 <div class="member-list-heading">
 <h3>Состав семьи</h3>
 <div class="member-tools">
 <button class="member-add-trigger" type="button" onclick="openAddMember()">＋ Добавить</button>
 <button class="member-tool-trigger" type="button" onclick="openModerationModal('mute')">🔇 Муты</button>
-<button class="member-tool-trigger" type="button" onclick="openModerationModal('ban')">🔨 Баны</button>
+
 </div>
 </div>
 <input id="memberSearch" placeholder="Поиск по игровому нику" oninput="renderMembers()">
@@ -283,7 +278,6 @@ let moderators = [];
 
 let familyMembers = [];
 let familyMutes = [];
-let familyBans = [];
 let editingMemberId = null;
 
 const vkAvatarUrls = {};
@@ -329,8 +323,8 @@ async function loadMembers(){
  const status=document.getElementById('memberStatus');
  status.textContent='Загружаем состав семьи...';
  try{
-  const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes'),memberRequest('/api/bans')]);
-  familyMembers=results[0];familyMutes=results[1];familyBans=results[2];
+  const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
+  familyMembers=results[0];familyMutes=results[1];
   await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));
   document.getElementById('memberListCard').hidden=false;
   renderMembers();
@@ -373,7 +367,7 @@ function renderMembers(){
    const unmute=document.createElement('button');unmute.textContent='🔊 Размьютить';unmute.className='delete';unmute.onclick=()=>removeMemberMute(m.vk_id);actions.append(unmute);
   }
   if(!m.vk_id){
-   const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы управлять мутом или баном, сначала укажи VK ID участника.';actions.append(hint);
+   const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы управлять мутом, сначала укажи VK ID участника.';actions.append(hint);
   }
   item.append(info,actions);list.append(item);
  });
@@ -435,49 +429,33 @@ function cancelMemberEdit(){
 }
 
 async function refreshMembers(){
- const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes'),memberRequest('/api/bans')]);
- familyMembers=results[0];familyMutes=results[1];familyBans=results[2];await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));renderMembers();
+ const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
+ familyMembers=results[0];familyMutes=results[1];await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));renderMembers();
 }
 
 function openModerationModal(type){
- const id=type==='mute'?'muteModal':'banModal';
- document.getElementById(id).hidden=false;
- renderModerationModal(type);
+ document.getElementById('muteModal').hidden=false;
+ renderModerationModal();
 }
-function closeModerationModal(type){
- document.getElementById(type==='mute'?'muteModal':'banModal').hidden=true;
+function closeModerationModal(){
+ document.getElementById('muteModal').hidden=true;
 }
-function renderModerationModal(type){
- const isMute=type==='mute';
- const list=document.getElementById(isMute?'muteModalList':'banModalList');
+function renderModerationModal(){
+ const list=document.getElementById('muteModalList');
  list.innerHTML='';
  familyMembers.filter(m=>m.vk_id).forEach(m=>{
   const entry=document.createElement('div');entry.className='moderation-entry';
   const name=document.createElement('strong');name.textContent=m.nickname+' · VK ID '+m.vk_id;
   entry.append(name);
-  if(isMute){
-   const active=familyMutes.find(x=>String(x.vk_id)===String(m.vk_id));
-   if(active){
-    const status=document.createElement('div');status.className='rank';status.textContent='Мут до '+new Date(active.expires_at).toLocaleString('ru-RU');entry.append(status);
-    const remove=document.createElement('button');remove.textContent='Снять мут';remove.className='delete';remove.onclick=()=>removeMemberMute(m.vk_id);entry.append(remove);
-   }else{
-    const duration=document.createElement('select');[['15','15 минут'],['60','1 час'],['1440','24 часа'],['10080','7 дней']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;duration.append(o);});
-    const reason=document.createElement('input');reason.placeholder='Причина мута';reason.maxLength=300;
-    const give=document.createElement('button');give.textContent='🔇 Выдать мут';give.onclick=()=>giveMemberMute(m.vk_id,duration.value,reason.value,give);
-    entry.append(duration,reason,give);
-   }
+  const active=familyMutes.find(x=>String(x.vk_id)===String(m.vk_id));
+  if(active){
+   const status=document.createElement('div');status.className='rank';status.textContent='Мут до '+new Date(active.expires_at).toLocaleString('ru-RU');entry.append(status);
+   const remove=document.createElement('button');remove.textContent='Снять мут';remove.className='delete';remove.onclick=()=>removeMemberMute(m.vk_id);entry.append(remove);
   }else{
-   const active=familyBans.find(x=>String(x.vk_id)===String(m.vk_id));
-   if(active){
-    const status=document.createElement('div');status.className='rank';status.textContent=active.expires_at?'ЗАБАНЕН ДО '+new Date(active.expires_at).toLocaleString('ru-RU'):'ЗАБАНЕН НАВСЕГДА';entry.append(status);
-    if(active.reason){const why=document.createElement('div');why.className='muted';why.textContent='Причина: '+active.reason;entry.append(why);}
-    const remove=document.createElement('button');remove.textContent='Снять бан';remove.className='delete';remove.onclick=()=>removeMemberBan(m.vk_id);entry.append(remove);
-   }else{
-    const duration=document.createElement('select');[['60','1 час'],['1440','24 часа'],['10080','7 дней'],['43200','30 дней'],['permanent','Навсегда']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;duration.append(o);});
-    const reason=document.createElement('input');reason.placeholder='Причина бана';reason.maxLength=300;
-    const give=document.createElement('button');give.textContent='🔨 Забанить';give.className='delete';give.onclick=()=>giveMemberBan(m.vk_id,duration.value,reason.value,give);
-    entry.append(duration,reason,give);
-   }
+   const duration=document.createElement('select');[['15','15 минут'],['60','1 час'],['1440','24 часа'],['10080','7 дней']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;duration.append(o);});
+   const reason=document.createElement('input');reason.placeholder='Причина мута';reason.maxLength=300;
+   const give=document.createElement('button');give.textContent='🔇 Выдать мут';give.onclick=()=>giveMemberMute(m.vk_id,duration.value,reason.value,give);
+   entry.append(duration,reason,give);
   }
   list.append(entry);
  });
@@ -824,29 +802,6 @@ async function rejectLink(code){
  }
 }
 
-
-// Баны прямо из карточки участника
-async function giveMemberBan(vkId,duration,reason,button){
- if(!adminPassword()){document.getElementById('memberStatus').textContent='Сначала подтверди пароль во вкладке «Доступ».';return;}
- const permanent=duration==='permanent';
- if(!confirm(permanent?'Забанить участника навсегда и исключить его из беседы?':'Выдать временный бан и исключить участника из беседы?'))return;
- button.disabled=true;
- try{
-  const result=await memberRequest('/api/bans',{method:'POST',body:JSON.stringify({vk_id:Number(vkId),permanent,duration_minutes:permanent?null:Number(duration),reason})});
-  await refreshMembers();
-  if(!document.getElementById('banModal').hidden)renderModerationModal('ban');
-  document.getElementById('memberStatus').textContent=result.warning?'⚠ '+result.warning:'✓ Бан выдан, участник исключён из беседы.';
- }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;button.disabled=false;}
-}
-async function removeMemberBan(vkId){
- if(!confirm('Снять бан с этого участника?'))return;
- try{
-  await memberRequest('/api/bans/'+vkId,{method:'DELETE'});
-  await refreshMembers();
-  if(!document.getElementById('banModal').hidden)renderModerationModal('ban');
-  document.getElementById('memberStatus').textContent='✓ Бан снят. Участник сможет вернуться в беседу по приглашению.';
- }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;}
-}
 
 // Муты прямо из карточки участника
 async function giveMemberMute(vkId,duration,reason,button){
