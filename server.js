@@ -106,7 +106,6 @@ async function deleteVkMessage(peerId, messageId) {
     peer_id: String(peerId),
     message_ids: String(messageId),
     delete_for_all: "1",
-    group_id: String(process.env.VK_GROUP_ID || ""),
     access_token: VK_ACCESS_TOKEN || "",
     v: "5.199"
   });
