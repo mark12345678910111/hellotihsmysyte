@@ -83,13 +83,42 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 </div>
 </section>
 
+
 <section id="members" class="page">
 <h2>Состав семьи</h2>
 <div class="card">
-<h3>Участники Soprano</h3>
-<p>Список участников появится здесь.</p>
+<h3>Управление составом Soprano</h3>
+<p>Добавляй участников и назначай им ранг от 1 до 10.</p>
+<input id="memberPassword" type="password" autocomplete="off" placeholder="Пароль администратора">
+<button class="publish" onclick="loadMembers()">♛ ВОЙТИ И ЗАГРУЗИТЬ СОСТАВ</button>
+<p id="memberStatus" role="status">Введи пароль администратора для управления составом.</p>
+</div>
+<div class="card" id="memberEditor" hidden>
+<h3 id="memberEditorTitle">Добавить участника</h3>
+<input id="memberNickname" maxlength="50" placeholder="Игровой ник участника">
+<select id="memberRank">
+<option value="1">Ранг 1</option>
+<option value="2">Ранг 2</option>
+<option value="3">Ранг 3</option>
+<option value="4">Ранг 4</option>
+<option value="5">Ранг 5</option>
+<option value="6">Ранг 6</option>
+<option value="7">Ранг 7</option>
+<option value="8">Ранг 8</option>
+<option value="9">Ранг 9</option>
+<option value="10">Ранг 10</option>
+</select>
+<input id="memberVkId" inputmode="numeric" placeholder="VK ID (необязательно)">
+<button class="publish" id="saveMemberButton" onclick="saveMember()">＋ ДОБАВИТЬ УЧАСТНИКА</button>
+<button class="publish" id="cancelMemberButton" onclick="cancelMemberEdit()" style="display:none">ОТМЕНА</button>
+</div>
+<div class="card" id="memberListCard" hidden>
+<h3>Участники семьи</h3>
+<input id="memberSearch" placeholder="Поиск по игровому нику" oninput="renderMembers()">
+<div id="memberList"></div>
 </div>
 </section>
+
 
 <section id="admin" class="page">
 <h2>Модераторы</h2>
@@ -191,6 +220,108 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 const API = 'https://hellotihsmysyte.onrender.com';
 
 let moderators = [];
+
+let familyMembers = [];
+let editingMemberId = null;
+
+function memberPassword(){ return document.getElementById('memberPassword').value; }
+
+async function memberRequest(path,options={}){
+ const response=await fetch(API+path,{
+  ...options,
+  headers:{'Content-Type':'application/json','X-Announce-Password':memberPassword(),...(options.headers||{})}
+ });
+ const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
+ if(!response.ok)throw new Error(result.error||'Ошибка запроса');
+ return result;
+}
+
+async function loadMembers(){
+ const status=document.getElementById('memberStatus');
+ status.textContent='Загружаем состав семьи...';
+ try{
+  familyMembers=await memberRequest('/api/members');
+  document.getElementById('memberEditor').hidden=false;
+  document.getElementById('memberListCard').hidden=false;
+  renderMembers();
+  status.textContent='✓ Доступ разрешён. Состав семьи загружен.';
+ }catch(error){status.textContent='Ошибка: '+error.message;}
+}
+
+function renderMembers(){
+ const list=document.getElementById('memberList');
+ if(!list)return;
+ list.innerHTML='';
+ const query=(document.getElementById('memberSearch')?.value||'').trim().toLowerCase();
+ const filtered=familyMembers.filter(m=>m.nickname.toLowerCase().includes(query));
+ if(!filtered.length){list.textContent=query?'Ничего не найдено.':'Список пока пуст. Добавь первого участника выше.';return;}
+ filtered.forEach(m=>{
+  const item=document.createElement('div');item.className='moderator-item';
+  const info=document.createElement('div');info.className='moderator-info';
+  const name=document.createElement('strong');name.textContent=m.nickname;
+  const rank=document.createElement('div');rank.className='rank';rank.textContent='Ранг '+m.rank;
+  const vk=document.createElement('div');vk.className='muted';vk.textContent=m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан';
+  info.append(name,rank,vk);
+  const actions=document.createElement('div');actions.className='actions';
+  const edit=document.createElement('button');edit.textContent='Изменить';edit.onclick=()=>startMemberEdit(m.id);
+  const remove=document.createElement('button');remove.textContent='Исключить';remove.className='delete';remove.onclick=()=>deleteMember(m.id);
+  actions.append(edit,remove);item.append(info,actions);list.append(item);
+ });
+}
+
+async function saveMember(){
+ const nickname=document.getElementById('memberNickname').value.trim();
+ const rank=Number(document.getElementById('memberRank').value);
+ const vk_id=document.getElementById('memberVkId').value.trim();
+ const status=document.getElementById('memberStatus');
+ if(!nickname){status.textContent='Введи игровой ник.';return;}
+ if(vk_id&&!/^\\d+$/.test(vk_id)){status.textContent='VK ID должен содержать только цифры.';return;}
+ const button=document.getElementById('saveMemberButton');button.disabled=true;status.textContent='Сохраняем...';
+ try{
+  const editing=editingMemberId!==null;
+  await memberRequest(editing?'/api/members/'+editingMemberId:'/api/members',{
+   method:editing?'PUT':'POST',body:JSON.stringify({nickname,rank,vk_id})
+  });
+  cancelMemberEdit();await refreshMembers();
+  status.textContent=editing?'✓ Данные участника обновлены.':'✓ Участник добавлен в состав.';
+ }catch(error){status.textContent='Ошибка: '+error.message;}
+ finally{button.disabled=false;}
+}
+
+function startMemberEdit(id){
+ const m=familyMembers.find(x=>x.id===id);if(!m)return;
+ editingMemberId=id;
+ document.getElementById('memberNickname').value=m.nickname;
+ document.getElementById('memberRank').value=String(m.rank);
+ document.getElementById('memberVkId').value=m.vk_id||'';
+ document.getElementById('memberEditorTitle').textContent='Изменить участника';
+ document.getElementById('saveMemberButton').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';
+ document.getElementById('cancelMemberButton').style.display='inline-block';
+ document.getElementById('memberNickname').focus();
+}
+
+function cancelMemberEdit(){
+ editingMemberId=null;
+ document.getElementById('memberNickname').value='';
+ document.getElementById('memberRank').value='1';
+ document.getElementById('memberVkId').value='';
+ document.getElementById('memberEditorTitle').textContent='Добавить участника';
+ document.getElementById('saveMemberButton').textContent='＋ ДОБАВИТЬ УЧАСТНИКА';
+ document.getElementById('cancelMemberButton').style.display='none';
+}
+
+async function refreshMembers(){
+ familyMembers=await memberRequest('/api/members');renderMembers();
+}
+
+async function deleteMember(id){
+ const m=familyMembers.find(x=>x.id===id);
+ if(!m||!confirm('Исключить '+m.nickname+' из состава семьи?'))return;
+ const status=document.getElementById('memberStatus');status.textContent='Удаляем участника...';
+ try{await memberRequest('/api/members/'+id,{method:'DELETE'});await refreshMembers();status.textContent='✓ Участник исключён из состава.';}
+ catch(error){status.textContent='Ошибка: '+error.message;}
+}
+
 let editingModeratorId = null;
 
 function showPage(id,button){
