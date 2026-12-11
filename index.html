@@ -275,7 +275,7 @@ async function saveMember(){
  const vk_id=document.getElementById('memberVkId').value.trim();
  const status=document.getElementById('memberStatus');
  if(!nickname){status.textContent='Введи игровой ник.';return;}
- if(vk_id&&!/^\\d+$/.test(vk_id)){status.textContent='VK ID должен содержать только цифры.';return;}
+ if(vk_id&&!/^\d+$/.test(vk_id)){status.textContent='VK ID должен содержать только цифры.';return;}
  const button=document.getElementById('saveMemberButton');button.disabled=true;status.textContent='Сохраняем...';
  try{
   const editing=editingMemberId!==null;
