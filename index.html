@@ -59,7 +59,7 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button class="nav-left" onclick="showPage('vk',this)">◈ VK</button>
 <button class="selected nav-home" onclick="showPage('home',this)">⌂ Главная</button>
 <button class="nav-right" onclick="showPage('admin',this)">♜ Модераторы</button>
-<button class="nav-right" onclick="showPage('members',this)">♟ Состав семьи</button>
+<button class="nav-right nav-members" onclick="showPage('members',this)">♟ Состав семьи</button>
 <button class="nav-access" onclick="showPage('access',this)">🔐 Доступ</button>
 </nav>
 
@@ -84,10 +84,10 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <p>Единая система управления семьёй.</p>
 <small>Arizona RP · Сервер 28</small>
 </div>
-<div class="card">
-<p>Участники семьи</p>
-<div class="stat">—</div>
-<small>Данные добавим позже</small>
+<div class="card" role="button" tabindex="0" onclick="openFamilyMembers()" onkeydown="if(event.key==='Enter'||event.key===' ')openFamilyMembers()" style="cursor:pointer">
+<h3>Состав семьи</h3>
+<div class="stat">♟</div>
+<small>Нажми, чтобы открыть список участников</small>
 </div>
 <div class="card">
 <h3>Система управления</h3>
@@ -357,6 +357,8 @@ async function deleteMember(id){
 }
 
 let editingModeratorId = null;
+
+function openFamilyMembers(){showPage('members',document.querySelector('.nav-members'));}
 
 function showPage(id,button){
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
