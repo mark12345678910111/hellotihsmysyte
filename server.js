@@ -1,5 +1,6 @@
 
 const express = require("express");
+const crypto = require("crypto");
 
 const app = express();
 app.use(express.json({ limit: "10kb" }));
@@ -33,32 +34,36 @@ const {
   MODERATOR_ADMIN_PASSWORD
 } = process.env;
 
-const SUPABASE_TABLE = "/rest/v1/moderators";
-
 function checkModeratorPassword(req, res, next) {
   if (
     !MODERATOR_ADMIN_PASSWORD ||
     req.headers["x-announce-password"] !== MODERATOR_ADMIN_PASSWORD
   ) {
-    return res.status(401).json({ error: "Неверный пароль администратора" });
+    return res.status(401).json({
+      error: "Неверный пароль администратора"
+    });
   }
   next();
 }
 
-async function supabaseRequest(path, options = {}) {
+// Универсальный запрос к Supabase
+async function supabaseRequest(table, path = "", options = {}) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    throw new Error("Supabase не настроен в переменных Render");
+    throw new Error("Supabase не настроен в Render");
   }
 
-  const response = await fetch(`${SUPABASE_URL}${SUPABASE_TABLE}${path}`, {
-    ...options,
-    headers: {
-      apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-      "Content-Type": "application/json",
-      ...options.headers
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/${table}${path}`,
+    {
+      ...options,
+      headers: {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+        ...options.headers
+      }
     }
-  });
+  );
 
   const text = await response.text();
 
@@ -69,21 +74,52 @@ async function supabaseRequest(path, options = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Отправка сообщения в VK
+async function sendVkMessage(peerId, message) {
+  const params = new URLSearchParams({
+    peer_id: String(peerId),
+    message,
+    random_id: String(Date.now()),
+    access_token: VK_ACCESS_TOKEN || "",
+    v: "5.199"
+  });
+
+  const response = await fetch(
+    "https://api.vk.com/method/messages.send",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: params
+    }
+  );
+
+  return response.json();
+}
+
 // Проверка сервера
 app.get("/api/status", (req, res) => {
-  res.json({ ok: true, message: "SOPRANO CONTROL работает" });
+  res.json({
+    ok: true,
+    message: "SOPRANO CONTROL работает"
+  });
 });
 
-// Публичный список модераторов
+// Список модераторов
 app.get("/api/moderators", async (req, res) => {
   try {
     const data = await supabaseRequest(
-      "?select=id,nickname,rank,created_at&order=rank.desc,nickname.asc"
+      "moderators",
+      "?select=id,nickname,rank,created_at,vk_id&order=rank.desc,nickname.asc"
     );
+
     res.json(data);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "Не удалось загрузить модераторов" });
+    res.status(500).json({
+      error: "Не удалось загрузить модераторов"
+    });
   }
 });
 
@@ -98,12 +134,16 @@ app.post("/api/moderators", checkModeratorPassword, async (req, res) => {
       nickname.trim().length > 50 ||
       ![9, 10].includes(Number(rank))
     ) {
-      return res.status(400).json({ error: "Проверь ник и ранг (9 или 10)" });
+      return res.status(400).json({
+        error: "Проверь ник и ранг (9 или 10)"
+      });
     }
 
-    const data = await supabaseRequest("", {
+    const data = await supabaseRequest("moderators", "", {
       method: "POST",
-      headers: { Prefer: "return=representation" },
+      headers: {
+        Prefer: "return=representation"
+      },
       body: JSON.stringify({
         nickname: nickname.trim(),
         rank: Number(rank)
@@ -113,7 +153,9 @@ app.post("/api/moderators", checkModeratorPassword, async (req, res) => {
     res.status(201).json(data);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "Не удалось добавить модератора" });
+    res.status(500).json({
+      error: "Не удалось добавить модератора"
+    });
   }
 });
 
@@ -124,7 +166,9 @@ app.put("/api/moderators/:id", checkModeratorPassword, async (req, res) => {
     const { nickname, rank } = req.body;
 
     if (!/^\d+$/.test(id)) {
-      return res.status(400).json({ error: "Некорректный ID" });
+      return res.status(400).json({
+        error: "Некорректный ID"
+      });
     }
 
     if (
@@ -133,22 +177,32 @@ app.put("/api/moderators/:id", checkModeratorPassword, async (req, res) => {
       nickname.trim().length > 50 ||
       ![9, 10].includes(Number(rank))
     ) {
-      return res.status(400).json({ error: "Проверь ник и ранг (9 или 10)" });
+      return res.status(400).json({
+        error: "Проверь ник и ранг (9 или 10)"
+      });
     }
 
-    const data = await supabaseRequest(`?id=eq.${id}`, {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify({
-        nickname: nickname.trim(),
-        rank: Number(rank)
-      })
-    });
+    const data = await supabaseRequest(
+      "moderators",
+      `?id=eq.${id}`,
+      {
+        method: "PATCH",
+        headers: {
+          Prefer: "return=representation"
+        },
+        body: JSON.stringify({
+          nickname: nickname.trim(),
+          rank: Number(rank)
+        })
+      }
+    );
 
     res.json(data);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "Не удалось изменить модератора" });
+    res.status(500).json({
+      error: "Не удалось изменить модератора"
+    });
   }
 });
 
@@ -158,20 +212,214 @@ app.delete("/api/moderators/:id", checkModeratorPassword, async (req, res) => {
     const id = req.params.id;
 
     if (!/^\d+$/.test(id)) {
-      return res.status(400).json({ error: "Некорректный ID" });
+      return res.status(400).json({
+        error: "Некорректный ID"
+      });
     }
 
-    const data = await supabaseRequest(`?id=eq.${id}`, {
-      method: "DELETE",
-      headers: { Prefer: "return=representation" }
-    });
+    const data = await supabaseRequest(
+      "moderators",
+      `?id=eq.${id}`,
+      {
+        method: "DELETE",
+        headers: {
+          Prefer: "return=representation"
+        }
+      }
+    );
 
     res.json(data);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "Не удалось удалить модератора" });
+    res.status(500).json({
+      error: "Не удалось удалить модератора"
+    });
   }
 });
+
+// Создание одноразового кода привязки
+app.post(
+  "/api/moderators/:id/link-code",
+  checkModeratorPassword,
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+
+      if (!/^\d+$/.test(id)) {
+        return res.status(400).json({
+          error: "Некорректный ID модератора"
+        });
+      }
+
+      const moderator = await supabaseRequest(
+        "moderators",
+        `?id=eq.${id}&select=id,nickname`
+      );
+
+      if (!moderator.length) {
+        return res.status(404).json({
+          error: "Модератор не найден"
+        });
+      }
+
+      const code = crypto.randomBytes(4).toString("hex");
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+      await supabaseRequest("moderator_link_codes", "", {
+        method: "POST",
+        body: JSON.stringify({
+          code,
+          moderator_id: Number(id),
+          expires_at: expiresAt
+        })
+      });
+
+      res.json({
+        ok: true,
+        code,
+        nickname: moderator[0].nickname,
+        expires_at: expiresAt
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({
+        error: "Не удалось создать код привязки"
+      });
+    }
+  }
+);
+
+// Список запросов на подтверждение
+app.get("/api/link-requests", checkModeratorPassword, async (req, res) => {
+  try {
+    const requests = await supabaseRequest(
+      "moderator_link_codes",
+      "?select=code,moderator_id,expires_at,vk_id&vk_id=not.is.null&used_at=is.null"
+    );
+
+    const result = [];
+
+    for (const request of requests) {
+      const moderator = await supabaseRequest(
+        "moderators",
+        `?id=eq.${request.moderator_id}&select=nickname,rank`
+      );
+
+      result.push({
+        ...request,
+        nickname: moderator[0]?.nickname || "Неизвестный модератор",
+        rank: moderator[0]?.rank || null
+      });
+    }
+
+    res.json(result);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Не удалось загрузить запросы"
+    });
+  }
+});
+
+// Подтверждение привязки
+app.post(
+  "/api/link-requests/:code/approve",
+  checkModeratorPassword,
+  async (req, res) => {
+    try {
+      const code = req.params.code;
+
+      const requests = await supabaseRequest(
+        "moderator_link_codes",
+        `?code=eq.${encodeURIComponent(code)}&used_at=is.null&select=code,moderator_id,vk_id,expires_at`
+      );
+
+      if (!requests.length || !requests[0].vk_id) {
+        return res.status(404).json({
+          error: "Запрос не найден или уже обработан"
+        });
+      }
+
+      const request = requests[0];
+
+      if (new Date(request.expires_at) < new Date()) {
+        return res.status(400).json({
+          error: "Срок действия кода истёк"
+        });
+      }
+
+      const existing = await supabaseRequest(
+        "moderators",
+        `?vk_id=eq.${request.vk_id}&select=id`
+      );
+
+      if (existing.length) {
+        return res.status(409).json({
+          error: "Этот VK ID уже привязан к другому модератору"
+        });
+      }
+
+      await supabaseRequest(
+        "moderators",
+        `?id=eq.${request.moderator_id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            vk_id: request.vk_id
+          })
+        }
+      );
+
+      await supabaseRequest(
+        "moderator_link_codes",
+        `?code=eq.${encodeURIComponent(code)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            used_at: new Date().toISOString()
+          })
+        }
+      );
+
+      res.json({
+        ok: true,
+        message: "VK ID успешно привязан"
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({
+        error: "Не удалось подтвердить привязку"
+      });
+    }
+  }
+);
+
+// Отклонение запроса
+app.delete(
+  "/api/link-requests/:code",
+  checkModeratorPassword,
+  async (req, res) => {
+    try {
+      await supabaseRequest(
+        "moderator_link_codes",
+        `?code=eq.${encodeURIComponent(req.params.code)}`,
+        {
+          method: "DELETE"
+        }
+      );
+
+      res.json({
+        ok: true,
+        message: "Запрос отклонён"
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({
+        error: "Не удалось отклонить запрос"
+      });
+    }
+  }
+);
 
 // Публикация объявления в VK
 app.post("/api/announce", async (req, res) => {
@@ -180,43 +428,40 @@ app.post("/api/announce", async (req, res) => {
       !SITE_ANNOUNCE_PASSWORD ||
       req.headers["x-announce-password"] !== SITE_ANNOUNCE_PASSWORD
     ) {
-      return res.status(401).json({ error: "Неверный пароль публикации" });
+      return res.status(401).json({
+        error: "Неверный пароль публикации"
+      });
     }
 
     const { message } = req.body;
 
     if (typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({ error: "Введите текст объявления" });
+      return res.status(400).json({
+        error: "Введите текст объявления"
+      });
     }
 
-    const params = new URLSearchParams({
-      peer_id: "2000000001",
-      message: message.trim(),
-      random_id: String(Date.now()),
-      access_token: VK_ACCESS_TOKEN || "",
-      v: "5.199"
-    });
-
-    const response = await fetch(
-      "https://api.vk.com/method/messages.send",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: params
-      }
+    const result = await sendVkMessage(
+      2000000001,
+      message.trim()
     );
-
-    const result = await response.json();
 
     if (result.error) {
       console.error("VK error:", result.error);
-      return res.status(502).json({ error: "VK не принял объявление" });
+      return res.status(502).json({
+        error: "VK не принял объявление"
+      });
     }
 
-    res.json({ ok: true, result: result.response });
+    res.json({
+      ok: true,
+      result: result.response
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "Ошибка публикации объявления" });
+    res.status(500).json({
+      error: "Ошибка публикации объявления"
+    });
   }
 });
 
@@ -231,22 +476,47 @@ app.post("/vk/callback", async (req, res) => {
   if (body.type === "message_new") {
     try {
       const message = body.object.message;
-      const text = (message.text || "").toLowerCase();
+      const text = (message.text || "").trim();
+      const senderId = Number(message.from_id);
 
-      if (text.includes("бот")) {
-        const params = new URLSearchParams({
-          peer_id: String(message.peer_id),
-          message: "SOPRANO CONTROL на связи! ♛",
-          random_id: String(Date.now()),
-          access_token: VK_ACCESS_TOKEN || "",
-          v: "5.199"
-        });
+      // Команда привязки: привязка 1234abcd
+      const match = text.match(/^привязка\s+([a-f0-9]{8})$/i);
 
-        await fetch("https://api.vk.com/method/messages.send", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: params
-        });
+      if (match && senderId > 0) {
+        const code = match[1].toLowerCase();
+
+        const requests = await supabaseRequest(
+          "moderator_link_codes",
+          `?code=eq.${encodeURIComponent(code)}&expires_at=gt.${encodeURIComponent(new Date().toISOString())}&used_at=is.null&vk_id=is.null&select=code`
+        );
+
+        if (requests.length) {
+          await supabaseRequest(
+            "moderator_link_codes",
+            `?code=eq.${encodeURIComponent(code)}&vk_id=is.null&used_at=is.null`,
+            {
+              method: "PATCH",
+              body: JSON.stringify({
+                vk_id: senderId
+              })
+            }
+          );
+
+          await sendVkMessage(
+            message.peer_id,
+            "Запрос на привязку получен! ♛ Администратор сайта должен подтвердить его."
+          );
+        } else {
+          await sendVkMessage(
+            message.peer_id,
+            "Код не найден, уже использован или срок его действия истёк."
+          );
+        }
+      } else if (text.toLowerCase().includes("бот")) {
+        await sendVkMessage(
+          message.peer_id,
+          "SOPRANO CONTROL на связи! ♛"
+        );
       }
     } catch (error) {
       console.error("VK callback error:", error);
@@ -257,6 +527,7 @@ app.post("/vk/callback", async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+
 app.listen(PORT, () => {
   console.log(`SOPRANO CONTROL запущен на порту ${PORT}`);
 });
