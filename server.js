@@ -973,11 +973,28 @@ app.post("/vk/callback", async (req, res) => {
             "Код не найден, уже использован или срок его действия истёк."
           );
         }
-      } else if (text.toLowerCase().includes("бот")) {
-        await sendVkMessage(
-          message.peer_id,
-          "SOPRANO CONTROL на связи! ♛"
-        );
+      } else {
+        const normalizedText = text.toLowerCase().replace(/ё/g, "е").trim();
+        const sopranchikMatch = normalizedText.match(/^сопранчик(?:[!,.?;:]?)(?:\\s+(.*))?$/i);
+        if (sopranchikMatch) {
+          const request = (sopranchikMatch[1] || "").trim().replace(/[!?.,]+$/g, "").toLowerCase();
+          if (request === "help" || request === "помощь" || request === "команды") {
+            await sendVkMessage(
+              message.peer_id,
+              "♛ СОПРАНЧИК — команды модерации:\\n" +
+              "/mute 15m 123456 Причина — выдать мут на 15 минут (также можно указать ник).\\n" +
+              "/mute 2h 123456 Причина — мут на 2 часа.\\n" +
+              "/unmute 123456 — снять мут (или указать ник).\\n" +
+              "/ban 1h 123456 Причина — бан на 1 час (или по нику).\\n\\n" +
+              "Срок мута указывай с m (минуты) или h (часы). Максимум — 30 дней.\\n" +
+              "Команды доступны только привязанным модераторам."
+            );
+          } else {
+            await sendVkMessage(message.peer_id, "Сопранчик на связи! ♛ Напиши «сопранчик help», чтобы увидеть команды.");
+          }
+        } else if (normalizedText.includes("бот")) {
+          await sendVkMessage(message.peer_id, "SOPRANO CONTROL на связи! ♛");
+        }
       }
     } catch (error) {
       console.error("VK callback error:", error);
