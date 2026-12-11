@@ -71,10 +71,19 @@ textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px
 .muted{color:var(--muted)}
 .link-help{line-height:1.6;color:#cbb6dc}
 footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344;font-size:12px}
+.sound-toggle{position:fixed;right:22px;bottom:22px;z-index:100;width:54px;height:54px;border:1px solid #a85acb;border-radius:50%;background:linear-gradient(145deg,#24102f,#0c0714);color:#e7baff;box-shadow:0 0 16px #a020f066,inset 0 0 10px #9b20e822;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;transition:.2s}
+.sound-toggle:hover{transform:translateY(-3px);border-color:#e6aaff;box-shadow:0 0 24px #c34aff99}
+.sound-toggle[aria-pressed="false"]{color:#8f8299;border-color:#55445f;box-shadow:0 0 8px #0008}
+.sound-toggle .sound-state{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:#a020f0;border:2px solid #10091b;font-size:10px;line-height:13px;color:white}
+.sound-toggle[aria-pressed="false"] .sound-state{background:#65576d}
+@media(max-width:760px){.sound-toggle{right:14px;bottom:14px;width:48px;height:48px}}
 @media(max-width:760px){.logo{font-size:25px;letter-spacing:1px}nav{position:relative;display:flex;justify-content:center;flex-wrap:wrap;gap:7px;padding:12px}nav button{flex:1 1 42%;padding:12px 6px}nav .nav-home{order:0}nav .nav-left{order:1}nav .nav-right{order:2}nav .nav-access{position:static;order:3;flex:0 1 42%;margin:0}main{padding:22px 14px}.moderator-item{align-items:flex-start}}
 </style>
 </head>
 <body>
+<button class="sound-toggle" id="soundToggle" type="button" aria-label="Выключить звуки" aria-pressed="true" title="Звуки включены" onclick="toggleClickSound()">
+<span aria-hidden="true">♬</span><span class="sound-state" id="soundState">✓</span>
+</button>
 
 <header>
 <div class="logo">♛ SOPRANO CONTROL</div>
@@ -244,6 +253,52 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <footer>SOPRANO CONTROL ♛ · ARIZONA RP · SERVER 28</footer>
 
 <script>
+// Короткий низкий щелчок в стиле интерфейса Soprano.
+let clickSoundEnabled = localStorage.getItem('soprano_click_sound') !== 'off';
+let clickAudioContext = null;
+function updateSoundToggle(){
+ const button=document.getElementById('soundToggle');
+ const state=document.getElementById('soundState');
+ if(!button||!state)return;
+ button.setAttribute('aria-pressed',String(clickSoundEnabled));
+ button.setAttribute('aria-label',clickSoundEnabled?'Выключить звуки':'Включить звуки');
+ button.title=clickSoundEnabled?'Звуки включены':'Звуки выключены';
+ state.textContent=clickSoundEnabled?'✓':'×';
+}
+function playClickSound(){
+ if(!clickSoundEnabled)return;
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  if(!clickAudioContext)clickAudioContext=new AudioContextClass();
+  if(clickAudioContext.state==='suspended')clickAudioContext.resume();
+  const now=clickAudioContext.currentTime;
+  const osc=clickAudioContext.createOscillator();
+  const gain=clickAudioContext.createGain();
+  const filter=clickAudioContext.createBiquadFilter();
+  osc.type='triangle';
+  osc.frequency.setValueAtTime(118,now);
+  osc.frequency.exponentialRampToValueAtTime(66,now+0.095);
+  filter.type='lowpass';filter.frequency.setValueAtTime(420,now);
+  gain.gain.setValueAtTime(0.0001,now);
+  gain.gain.exponentialRampToValueAtTime(0.13,now+0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.12);
+  osc.connect(filter);filter.connect(gain);gain.connect(clickAudioContext.destination);
+  osc.start(now);osc.stop(now+0.125);
+ }catch(error){/* Звук необязателен: интерфейс продолжает работать и без него. */}
+}
+function toggleClickSound(){
+ clickSoundEnabled=!clickSoundEnabled;
+ localStorage.setItem('soprano_click_sound',clickSoundEnabled?'on':'off');
+ updateSoundToggle();
+ if(clickSoundEnabled)playClickSound();
+}
+document.addEventListener('click',event=>{
+ if(event.target.closest('#soundToggle'))return;
+ if(event.target.closest('button,a,[role="button"],.member-tool-trigger,.member-add-trigger'))playClickSound();
+});
+document.addEventListener('DOMContentLoaded',updateSoundToggle);
+
 const API = 'https://hellotihsmysyte.onrender.com';
 
 // Единый пароль администратора хранится только в sessionStorage текущей вкладки.
