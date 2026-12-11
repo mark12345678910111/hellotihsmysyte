@@ -986,18 +986,17 @@ app.post("/vk/callback", async (req, res) => {
             if (!members.length) {
               await sendVkMessage(message.peer_id, "♛ Состав семьи пока пуст.");
             } else {
-              const lines = members.map((member, index) =>
-                (index + 1) + ". " + member.nickname +
-                " — VK ID: " + (member.vk_id || "не указан")
+              const lines = members.map(member =>
+                member.nickname + " — " + (member.vk_id || "VK ID не указан")
               );
-              const header = "♛ СОСТАВ СЕМЬИ ♛\\n\\nВсего участников: " + members.length + "\\n\\n";
+              const header = "♛ СОСТАВ СЕМЬИ ♛\\nВсего участников: " + members.length + "\\n\\n";
               const chunks = [];
               let current = header;
               for (const line of lines) {
                 const addition = line + "\\n";
                 if (current.length + addition.length > 3500 && current !== header) {
                   chunks.push(current.trimEnd());
-                  current = "♛ СОСТАВ СЕМЬИ (продолжение) ♛\\n\\n";
+                  current = "♛ СОСТАВ СЕМЬИ — ПРОДОЛЖЕНИЕ ♛\\n\\n";
                 }
                 current += addition;
               }
