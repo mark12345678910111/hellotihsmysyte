@@ -798,23 +798,29 @@ app.post("/vk/callback", async (req, res) => {
         });
       }
 
-      // Команда /ban: доступна только привязанным модераторам
-      const banCommand = text.match(/^\/ban\s+(\d{1,5})\s+(\S+)\s+(.+)$/i);
-      if (banCommand && peerId === 2000000001 && senderId > 0) {
+      // Команды /ban и /mute: доступны только привязанным модераторам.
+      // Срок: число минут по умолчанию, либо суффикс m (минуты) / h (часы).
+      const moderationCommand = text.match(/^\/(ban|mute)\s+(\d{1,5}(?:[mh])?)\s+(\S+)\s+(.+)$/i);
+      if (moderationCommand && peerId === 2000000001 && senderId > 0) {
         const moderator = await supabaseRequest(
           "moderators",
           "?vk_id=eq." + senderId + "&select=id"
         );
         if (!moderator.length) {
-          await sendVkMessage(peerId, "⛔ Команда /ban доступна только привязанным модераторам.");
+          await sendVkMessage(peerId, "⛔ Команды /ban и /mute доступны только привязанным модераторам.");
           return res.send("ok");
         }
 
-        const duration = Number(banCommand[1]);
-        const nickname = banCommand[2].trim();
-        const reason = banCommand[3].trim().slice(0, 300);
+        const action = moderationCommand[1].toLowerCase();
+        const durationToken = moderationCommand[2].toLowerCase();
+        const amount = Number(durationToken.replace(/[mh]$/, ""));
+        const unit = durationToken.match(/[mh]$/)?.[0] || "m";
+        const duration = amount * (unit === "h" ? 60 : 1);
+        const nickname = moderationCommand[3].trim();
+        const reason = moderationCommand[4].trim().slice(0, 300);
+
         if (!Number.isSafeInteger(duration) || duration < 1 || duration > 43200) {
-          await sendVkMessage(peerId, "Укажи срок от 1 до 43200 минут. Пример: /ban 15 Nick Причина");
+          await sendVkMessage(peerId, "Укажи срок от 1 минуты до 30 дней. Примеры: /ban 15m Nick Причина или /mute 1h Nick Причина");
           return res.send("ok");
         }
 
@@ -842,29 +848,42 @@ app.post("/vk/callback", async (req, res) => {
           "?vk_id=eq." + targetVkId + "&select=id"
         );
         if (targetModerator.length) {
-          await sendVkMessage(peerId, "⛔ Нельзя выдать бан привязанному модератору.");
+          await sendVkMessage(peerId, "⛔ Нельзя применить " + (action === "ban" ? "бан" : "мут") + " к привязанному модератору.");
           return res.send("ok");
         }
 
         const expiresAt = new Date(Date.now() + duration * 60 * 1000).toISOString();
-        await supabaseRequest("bans", "?on_conflict=vk_id", {
-          method: "POST",
-          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-          body: JSON.stringify({
-            vk_id: targetVkId,
-            reason,
-            expires_at: expiresAt,
-            is_active: true,
-            created_at: new Date().toISOString()
-          })
-        });
+        if (action === "ban") {
+          await supabaseRequest("bans", "?on_conflict=vk_id", {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+            body: JSON.stringify({
+              vk_id: targetVkId,
+              reason,
+              expires_at: expiresAt,
+              is_active: true,
+              created_at: new Date().toISOString()
+            })
+          });
 
-        const removal = await removeVkChatUser(1, targetVkId);
-        if (removal.error) {
-          console.error("VK command ban removal error:", JSON.stringify(removal.error));
-          await sendVkMessage(peerId, "⚠️ Бан для «" + nickname + "» сохранён на " + duration + " мин., но VK не смог исключить участника: " + (removal.error.error_msg || "ошибка VK"));
+          const removal = await removeVkChatUser(1, targetVkId);
+          if (removal.error) {
+            console.error("VK command ban removal error:", JSON.stringify(removal.error));
+            await sendVkMessage(peerId, "⚠️ Бан для «" + nickname + "» сохранён на " + duration + " мин., но VK не смог исключить участника: " + (removal.error.error_msg || "ошибка VK"));
+          } else {
+            await sendVkMessage(peerId, "🔨 «" + nickname + "» забанен на " + duration + " мин.\nПричина: " + reason);
+          }
         } else {
-          await sendVkMessage(peerId, "🔨 «" + nickname + "» забанен на " + duration + " мин.\nПричина: " + reason);
+          await supabaseRequest("mutes", "?on_conflict=vk_id", {
+            method: "POST",
+            headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+            body: JSON.stringify({
+              vk_id: targetVkId,
+              reason,
+              expires_at: expiresAt
+            })
+          });
+          await sendVkMessage(peerId, "🔇 «" + nickname + "» получил мут на " + duration + " мин.\nПричина: " + reason);
         }
         return res.send("ok");
       }
