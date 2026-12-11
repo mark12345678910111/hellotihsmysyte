@@ -39,7 +39,7 @@ nav button {
   cursor: pointer;
 }
 nav button:hover { background: #49236b; }
-main { padding: 28px; flex: 1; }
+main { padding: 28px; flex: 1; min-width: 0; }
 .card {
   background: #171020;
   border: 1px solid #39234d;
@@ -52,9 +52,35 @@ h2 { color: #c18aff; }
 .page { display: none; }
 .page.active { display: block; }
 small { color: #a99bb8; }
+
+textarea, input {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #493064;
+  background: #0e0915;
+  color: white;
+  font: inherit;
+}
+textarea { min-height: 130px; resize: vertical; }
+.publish {
+  padding: 13px 20px;
+  background: #7135a5;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+.publish:disabled { opacity: .5; cursor: wait; }
+#announceStatus { margin-top: 15px; }
+
 @media(max-width:600px) {
   .layout { display:block; }
   nav { width:100%; }
+  main { padding: 16px; }
 }
 </style>
 </head>
@@ -96,7 +122,29 @@ small { color: #a99bb8; }
 
 <section id="news" class="page">
   <h2>Новости семьи</h2>
-  <div class="card">Объявления лидера появятся здесь.</div>
+
+  <div class="card">
+    <h3>Новое объявление</h3>
+    <p>Напиши текст, который нужно отправить в семейную беседу VK.</p>
+
+    <textarea id="announceText"
+      maxlength="3000"
+      placeholder="Текст объявления..."></textarea>
+
+    <input
+      id="announcePassword"
+      type="password"
+      autocomplete="off"
+      placeholder="Пароль модератора">
+
+    <button class="publish" id="publishButton"
+      onclick="publishAnnouncement()">
+      ♛ Опубликовать в беседу
+    </button>
+
+    <p id="announceStatus" role="status"></p>
+    <small>Объявление будет отправлено в беседу семьи Soprano.</small>
+  </div>
 </section>
 
 <section id="admin" class="page">
@@ -108,8 +156,8 @@ small { color: #a99bb8; }
   <h2>Подключение ВКонтакте</h2>
   <div class="card">
     <h3>VK Integration</h3>
-    <p>Здесь появится безопасное подключение сообщества VK.</p>
-    <small>Подключение пока не настроено.</small>
+    <p>Сообщество VK подключено к серверу SOPRANO CONTROL.</p>
+    <small>Отправка объявлений доступна через раздел «Новости».</small>
   </div>
 </section>
 </main>
@@ -121,6 +169,55 @@ function showPage(id) {
     page => page.classList.remove('active')
   );
   document.getElementById(id).classList.add('active');
+}
+
+async function publishAnnouncement() {
+  const text = document.getElementById('announceText').value.trim();
+  const password = document.getElementById('announcePassword').value;
+  const status = document.getElementById('announceStatus');
+  const button = document.getElementById('publishButton');
+
+  if (!text) {
+    status.textContent = 'Напиши текст объявления.';
+    return;
+  }
+
+  if (!password) {
+    status.textContent = 'Введи пароль модератора.';
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = 'Отправляем объявление...';
+
+  try {
+    const response = await fetch(
+      'https://hellotihsmysyte.onrender.com/api/announce',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Announce-Password': password
+        },
+        body: JSON.stringify({ message: text })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Не удалось отправить объявление.');
+    }
+
+    status.textContent = '✓ Объявление отправлено в семейную беседу!';
+    document.getElementById('announceText').value = '';
+    document.getElementById('announcePassword').value = '';
+
+  } catch (error) {
+    status.textContent = 'Ошибка: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 </script>
 
