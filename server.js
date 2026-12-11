@@ -813,8 +813,13 @@ app.post("/vk/callback", async (req, res) => {
 
         const action = moderationCommand[1].toLowerCase();
         const durationToken = moderationCommand[2].toLowerCase();
+        const unitMatch = durationToken.match(/[mh]$/);
+        if (action === "mute" && !unitMatch) {
+          await sendVkMessage(peerId, "Для мута обязательно указывай единицу времени: например /mute 15m Nick Причина или /mute 2h Nick Причина.");
+          return res.send("ok");
+        }
         const amount = Number(durationToken.replace(/[mh]$/, ""));
-        const unit = durationToken.match(/[mh]$/)?.[0] || "m";
+        const unit = unitMatch?.[0] || "m";
         const duration = amount * (unit === "h" ? 60 : 1);
         const nickname = moderationCommand[3].trim();
         const reason = moderationCommand[4].trim().slice(0, 300);
