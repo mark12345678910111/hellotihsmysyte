@@ -992,7 +992,7 @@ app.post("/vk/callback", async (req, res) => {
           } else {
             await sendVkMessage(message.peer_id, "Сопранчик на связи! ♛ Напиши «сопранчик help», чтобы увидеть команды.");
           }
-        } else if (normalizedText.includes("бот")) {
+        } else if (normalizedText.includes("сопранчик")) {
           await sendVkMessage(message.peer_id, "SOPRANO CONTROL на связи! ♛");
         }
       }
