@@ -799,7 +799,7 @@ app.post("/vk/callback", async (req, res) => {
       }
 
       // Команда /unmute: снять мут по VK ID или нику.
-      const unmuteCommand = text.match(/^\\/unmute\\s+(\\S+)$/i);
+      const unmuteCommand = text.match(/^\/unmute\s+(\S+)$/i);
       if (unmuteCommand && peerId === 2000000001 && senderId > 0) {
         const moderator = await supabaseRequest(
           "moderators",
@@ -870,7 +870,7 @@ app.post("/vk/callback", async (req, res) => {
         }
 
         // Цель можно указать точным ником из состава семьи или числовым VK ID.
-        const isVkId = /^\\d+$/.test(targetInput);
+        const isVkId = /^[0-9]+$/.test(targetInput);
         const targets = await supabaseRequest(
           "family_members",
           (isVkId
