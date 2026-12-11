@@ -249,6 +249,7 @@ let moderators = [];
 
 let familyMembers = [];
 let familyMutes = [];
+let familyBans = [];
 let editingMemberId = null;
 
 async function memberRequest(path,options={}){
@@ -265,8 +266,8 @@ async function loadMembers(){
  const status=document.getElementById('memberStatus');
  status.textContent='Загружаем состав семьи...';
  try{
-  const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
-  familyMembers=results[0];familyMutes=results[1];
+  const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes'),memberRequest('/api/bans')]);
+  familyMembers=results[0];familyMutes=results[1];familyBans=results[2];
   document.getElementById('memberListCard').hidden=false;
   renderMembers();
   status.textContent='✓ Доступ разрешён. Состав семьи загружен.';
@@ -292,24 +293,35 @@ function renderMembers(){
   const remove=document.createElement('button');remove.textContent='Исключить';remove.className='delete';remove.onclick=()=>deleteMember(m.id);
   actions.append(edit,remove);
   if(m.vk_id){
+   const activeBan=familyBans.find(x=>String(x.vk_id)===String(m.vk_id));
+   if(activeBan){
+    const banLabel=document.createElement('div');banLabel.className='rank';
+    banLabel.textContent=activeBan.expires_at?'🔨 ЗАБАНЕН ДО '+new Date(activeBan.expires_at).toLocaleString('ru-RU'):'🔨 ЗАБАНЕН НАВСЕГДА';
+    const reasonLabel=document.createElement('div');reasonLabel.className='muted';reasonLabel.textContent=activeBan.reason?'Причина: '+activeBan.reason:'Причина не указана';
+    const unban=document.createElement('button');unban.textContent='Снять бан';unban.className='delete';unban.onclick=()=>removeMemberBan(m.vk_id);
+    actions.append(banLabel,reasonLabel,unban);
+   }else{
+    const banDuration=document.createElement('select');banDuration.style.width='auto';banDuration.style.minWidth='130px';banDuration.style.margin='4px 0';
+    [['60','1 час'],['1440','24 часа'],['10080','7 дней'],['43200','30 дней'],['permanent','Навсегда']].forEach(([v,label])=>{const o=document.createElement('option');o.value=v;o.textContent=label;banDuration.append(o);});
+    const banReason=document.createElement('input');banReason.placeholder='Причина бана';banReason.maxLength=300;banReason.style.width='min(220px,100%)';banReason.style.margin='4px 0';
+    const ban=document.createElement('button');ban.textContent='🔨 Забанить';ban.className='delete';
+    ban.onclick=()=>giveMemberBan(m.vk_id,banDuration.value,banReason.value,ban);
+    actions.append(banDuration,banReason,ban);
+   }
    const activeMute=familyMutes.find(x=>String(x.vk_id)===String(m.vk_id));
    if(activeMute){
-    const mutedLabel=document.createElement('div');mutedLabel.className='rank';
-    mutedLabel.textContent='🔇 Мут до '+new Date(activeMute.expires_at).toLocaleString('ru-RU');
-    const unmute=document.createElement('button');unmute.textContent='Снять мут';unmute.className='delete';
-    unmute.onclick=()=>removeMemberMute(m.vk_id);
+    const mutedLabel=document.createElement('div');mutedLabel.className='rank';mutedLabel.textContent='🔇 Мут до '+new Date(activeMute.expires_at).toLocaleString('ru-RU');
+    const unmute=document.createElement('button');unmute.textContent='Снять мут';unmute.className='delete';unmute.onclick=()=>removeMemberMute(m.vk_id);
     actions.append(mutedLabel,unmute);
    }else{
     const duration=document.createElement('select');duration.style.width='auto';duration.style.minWidth='130px';duration.style.margin='4px 0';
     [['15','15 минут'],['60','1 час'],['1440','24 часа'],['10080','7 дней']].forEach(([v,label])=>{const o=document.createElement('option');o.value=v;o.textContent=label;duration.append(o);});
     const reason=document.createElement('input');reason.placeholder='Причина мута';reason.maxLength=300;reason.style.width='min(220px,100%)';reason.style.margin='4px 0';
-    const mute=document.createElement('button');mute.textContent='🔇 Выдать мут';
-    mute.onclick=()=>giveMemberMute(m.vk_id,duration.value,reason.value,mute);
+    const mute=document.createElement('button');mute.textContent='🔇 Выдать мут';mute.onclick=()=>giveMemberMute(m.vk_id,duration.value,reason.value,mute);
     actions.append(duration,reason,mute);
    }
   }else{
-   const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы выдать мут, сначала укажи VK ID участника.';
-   actions.append(hint);
+   const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы выдать мут или бан, сначала укажи VK ID участника.';actions.append(hint);
   }
   item.append(info,actions);list.append(item);
  });
@@ -370,8 +382,8 @@ function cancelMemberEdit(){
 }
 
 async function refreshMembers(){
- const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
- familyMembers=results[0];familyMutes=results[1];renderMembers();
+ const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes'),memberRequest('/api/bans')]);
+ familyMembers=results[0];familyMutes=results[1];familyBans=results[2];renderMembers();
 }
 
 async function deleteMember(id){
@@ -693,6 +705,27 @@ async function rejectLink(code){
  }
 }
 
+
+// Баны прямо из карточки участника
+async function giveMemberBan(vkId,duration,reason,button){
+ if(!adminPassword()){document.getElementById('memberStatus').textContent='Сначала подтверди пароль во вкладке «Доступ».';return;}
+ const permanent=duration==='permanent';
+ if(!confirm(permanent?'Забанить участника навсегда и исключить его из беседы?':'Выдать временный бан и исключить участника из беседы?'))return;
+ button.disabled=true;
+ try{
+  const result=await memberRequest('/api/bans',{method:'POST',body:JSON.stringify({vk_id:Number(vkId),permanent,duration_minutes:permanent?null:Number(duration),reason})});
+  await refreshMembers();
+  document.getElementById('memberStatus').textContent=result.warning?'⚠ '+result.warning:'✓ Бан выдан, участник исключён из беседы.';
+ }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;button.disabled=false;}
+}
+async function removeMemberBan(vkId){
+ if(!confirm('Снять бан с этого участника?'))return;
+ try{
+  await memberRequest('/api/bans/'+vkId,{method:'DELETE'});
+  await refreshMembers();
+  document.getElementById('memberStatus').textContent='✓ Бан снят. Участник сможет вернуться в беседу по приглашению.';
+ }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;}
+}
 
 // Муты прямо из карточки участника
 async function giveMemberMute(vkId,duration,reason,button){
