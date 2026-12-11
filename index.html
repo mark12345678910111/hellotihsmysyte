@@ -41,15 +41,18 @@ textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px
 .actions button:hover{background:#7020a0}
 .actions .delete{border-color:#a33b68;background:#32101f}
 .muted{color:var(--muted)}
+.link-help{line-height:1.6;color:#cbb6dc}
 footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344;font-size:12px}
 @media(max-width:600px){.logo{font-size:25px;letter-spacing:1px}nav{position:relative;gap:7px}nav button{flex:1 1 42%;padding:12px 6px}main{padding:22px 14px}.moderator-item{align-items:flex-start}}
 </style>
 </head>
 <body>
+
 <header>
 <div class="logo">♛ SOPRANO CONTROL</div>
 <p>ARIZONA RP · SERVER 28 · FAMILY SOPRANO</p>
 </header>
+
 <nav>
 <button class="selected" onclick="showPage('home',this)">⌂ Главная</button>
 <button onclick="showPage('members',this)">♟ Состав семьи</button>
@@ -57,19 +60,39 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button onclick="showPage('news',this)">▣ Новости</button>
 <button onclick="showPage('vk',this)">◈ VK</button>
 </nav>
+
 <main>
+
 <section id="home" class="page active">
 <h2>Главная панель</h2>
-<div class="card"><h3>Добро пожаловать в SOPRANO</h3><p>Единая система управления семьёй.</p><small>Arizona RP · Сервер 28</small></div>
-<div class="card"><p>Участники семьи</p><div class="stat">—</div><small>Данные добавим позже</small></div>
-<div class="card"><h3>Система управления</h3><p>Добро пожаловать в закрытую систему семьи Soprano.</p><small>CONTROL SYSTEM · ONLINE</small></div>
+<div class="card">
+<h3>Добро пожаловать в SOPRANO</h3>
+<p>Единая система управления семьёй.</p>
+<small>Arizona RP · Сервер 28</small>
+</div>
+<div class="card">
+<p>Участники семьи</p>
+<div class="stat">—</div>
+<small>Данные добавим позже</small>
+</div>
+<div class="card">
+<h3>Система управления</h3>
+<p>Добро пожаловать в закрытую систему семьи Soprano.</p>
+<small>CONTROL SYSTEM · ONLINE</small>
+</div>
 </section>
+
 <section id="members" class="page">
 <h2>Состав семьи</h2>
-<div class="card"><h3>Участники Soprano</h3><p>Список участников появится здесь.</p></div>
+<div class="card">
+<h3>Участники Soprano</h3>
+<p>Список участников появится здесь.</p>
+</div>
 </section>
+
 <section id="admin" class="page">
 <h2>Модераторы</h2>
+
 <div class="card">
 <h3>Администрация семьи</h3>
 <p>Управление модераторами 9–10 рангов.</p>
@@ -77,6 +100,7 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button class="publish" onclick="loadModerators()">♛ ВОЙТИ И ЗАГРУЗИТЬ СПИСОК</button>
 <p id="moderatorStatus" role="status">Введи пароль администратора, чтобы управлять списком.</p>
 </div>
+
 <div class="card" id="moderatorEditor" hidden>
 <h3 id="editorTitle">Добавить модератора</h3>
 <input id="moderatorNickname" maxlength="50" placeholder="Игровой ник модератора">
@@ -87,11 +111,20 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button class="publish" id="saveModeratorButton" onclick="saveModerator()">＋ СОХРАНИТЬ</button>
 <button class="publish" id="cancelEditButton" onclick="cancelEdit()" style="display:none">ОТМЕНА</button>
 </div>
+
 <div class="card" id="moderatorListCard" hidden>
 <h3>Список модераторов</h3>
 <div id="moderatorList"></div>
 </div>
+
+<div class="card" id="linkRequestsCard" hidden>
+<h3>♛ Запросы на привязку VK</h3>
+<p class="link-help">Здесь отображаются запросы модераторов. Проверяй VK ID перед подтверждением.</p>
+<button class="publish" id="refreshLinksButton" onclick="loadLinkRequests()">↻ ОБНОВИТЬ ЗАПРОСЫ</button>
+<div id="linkRequests"></div>
+</div>
 </section>
+
 <section id="news" class="page">
 <h2>Новости семьи</h2>
 <div class="card">
@@ -103,14 +136,32 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <p id="announceStatus" role="status"></p>
 </div>
 </section>
+
 <section id="vk" class="page">
 <h2>Подключение VK</h2>
-<div class="card"><h3>VK Integration</h3><p>Сообщество VK подключено к серверу SOPRANO CONTROL.</p><small>Соединение с сервером настроено.</small></div>
+<div class="card">
+<h3>VK Integration</h3>
+<p>Сообщество VK подключено к серверу SOPRANO CONTROL.</p>
+<small>Соединение с сервером настроено.</small>
+</div>
+<div class="card">
+<h3>Как привязать VK ID?</h3>
+<p class="link-help">
+1. Администратор создаёт код в разделе «Модераторы».<br>
+2. Модератор отправляет в семейную беседу команду:<br>
+<strong>привязка ВАШ_КОД</strong><br>
+3. Администратор проверяет VK ID и подтверждает запрос на сайте.
+</p>
+</div>
 </section>
+
 </main>
+
 <footer>SOPRANO CONTROL ♛ · ARIZONA RP · SERVER 28</footer>
+
 <script>
 const API = 'https://hellotihsmysyte.onrender.com';
+
 let moderators = [];
 let editingModeratorId = null;
 
@@ -134,7 +185,9 @@ async function moderatorRequest(path,options={}){
    ...(options.headers||{})
   }
  });
+
  const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
+
  if(!response.ok)throw new Error(result.error||'Ошибка запроса');
  return result;
 }
@@ -142,11 +195,17 @@ async function moderatorRequest(path,options={}){
 async function loadModerators(){
  const status=document.getElementById('moderatorStatus');
  status.textContent='Загружаем список...';
+
  try{
   moderators=await moderatorRequest('/api/moderators');
+
   document.getElementById('moderatorEditor').hidden=false;
   document.getElementById('moderatorListCard').hidden=false;
+  document.getElementById('linkRequestsCard').hidden=false;
+
   renderModerators();
+  await loadLinkRequests();
+
   status.textContent='✓ Доступ разрешён. Список загружен.';
  }catch(error){
   status.textContent='Ошибка: '+error.message;
@@ -156,31 +215,51 @@ async function loadModerators(){
 function renderModerators(){
  const list=document.getElementById('moderatorList');
  list.innerHTML='';
+
  if(!moderators.length){
   list.innerHTML='<p class="muted">Пока модераторов нет. Добавь первого выше.</p>';
   return;
  }
+
  moderators.forEach(m=>{
   const item=document.createElement('div');
   item.className='moderator-item';
+
   const info=document.createElement('div');
   info.className='moderator-info';
+
   const name=document.createElement('strong');
   name.textContent=m.nickname;
+
   const rank=document.createElement('div');
   rank.className='rank';
   rank.textContent=m.rank+' ранг';
-  info.append(name,rank);
+
+  const vk=document.createElement('div');
+  vk.className='muted';
+  vk.textContent=m.vk_id
+   ? 'VK ID: '+m.vk_id
+   : 'VK ID пока не привязан';
+
+  info.append(name,rank,vk);
+
   const actions=document.createElement('div');
   actions.className='actions';
+
   const edit=document.createElement('button');
   edit.textContent='Изменить';
   edit.onclick=()=>startEdit(m.id);
+
+  const link=document.createElement('button');
+  link.textContent=m.vk_id ? 'Создать новый код' : 'Привязать VK';
+  link.onclick=()=>createLinkCode(m.id);
+
   const remove=document.createElement('button');
   remove.textContent='Удалить';
   remove.className='delete';
   remove.onclick=()=>deleteModerator(m.id);
-  actions.append(edit,remove);
+
+  actions.append(edit,link,remove);
   item.append(info,actions);
   list.append(item);
  });
@@ -190,19 +269,34 @@ async function saveModerator(){
  const nickname=document.getElementById('moderatorNickname').value.trim();
  const rank=Number(document.getElementById('moderatorRank').value);
  const status=document.getElementById('moderatorStatus');
- if(!nickname){status.textContent='Введи игровой ник.';return;}
+
+ if(!nickname){
+  status.textContent='Введи игровой ник.';
+  return;
+ }
+
  const button=document.getElementById('saveModeratorButton');
  button.disabled=true;
  status.textContent='Сохраняем...';
+
  try{
   const editing=editingModeratorId!==null;
+
   await moderatorRequest(
    editing?'/api/moderators/'+editingModeratorId:'/api/moderators',
-   {method:editing?'PUT':'POST',body:JSON.stringify({nickname,rank})}
+   {
+    method:editing?'PUT':'POST',
+    body:JSON.stringify({nickname,rank})
+   }
   );
+
   cancelEdit();
   await refreshModerators();
-  status.textContent=editing?'✓ Изменения сохранены.':'✓ Модератор добавлен.';
+
+  status.textContent=editing
+   ? '✓ Изменения сохранены.'
+   : '✓ Модератор добавлен.';
+
  }catch(error){
   status.textContent='Ошибка: '+error.message;
  }finally{
@@ -213,6 +307,7 @@ async function saveModerator(){
 function startEdit(id){
  const m=moderators.find(x=>x.id===id);
  if(!m)return;
+
  editingModeratorId=id;
  document.getElementById('moderatorNickname').value=m.nickname;
  document.getElementById('moderatorRank').value=String(m.rank);
@@ -233,9 +328,12 @@ function cancelEdit(){
 
 async function deleteModerator(id){
  const m=moderators.find(x=>x.id===id);
+
  if(!m||!confirm('Удалить модератора '+m.nickname+'?'))return;
+
  const status=document.getElementById('moderatorStatus');
  status.textContent='Удаляем...';
+
  try{
   await moderatorRequest('/api/moderators/'+id,{method:'DELETE'});
   await refreshModerators();
@@ -250,26 +348,172 @@ async function refreshModerators(){
  renderModerators();
 }
 
+// Создание кода привязки
+async function createLinkCode(id){
+ const m=moderators.find(x=>x.id===id);
+ if(!m)return;
+
+ try{
+  const result=await moderatorRequest(
+   '/api/moderators/'+id+'/link-code',
+   {method:'POST'}
+  );
+
+  const instructions=
+   'Код для '+m.nickname+':\n\n'+
+   result.code+
+   '\n\nОтправь модератору:\n'+
+   'Напиши в семейной беседе:\nпривязка '+result.code+
+   '\n\nКод действует 10 минут.';
+
+  alert(instructions);
+
+ }catch(error){
+  alert('Ошибка: '+error.message);
+ }
+}
+
+// Загрузка запросов на привязку
+async function loadLinkRequests(){
+ const container=document.getElementById('linkRequests');
+ const button=document.getElementById('refreshLinksButton');
+
+ container.innerHTML='<p class="muted">Загружаем запросы...</p>';
+ button.disabled=true;
+
+ try{
+  const requests=await moderatorRequest('/api/link-requests');
+
+  if(!requests.length){
+   container.innerHTML='<p class="muted">Новых запросов пока нет.</p>';
+   return;
+  }
+
+  container.innerHTML='';
+
+  requests.forEach(request=>{
+   const item=document.createElement('div');
+   item.className='moderator-item';
+
+   const info=document.createElement('div');
+   info.className='moderator-info';
+
+   const name=document.createElement('strong');
+   name.textContent=request.nickname;
+
+   const vk=document.createElement('div');
+   vk.className='rank';
+   vk.textContent='VK ID: '+request.vk_id;
+
+   const rank=document.createElement('div');
+   rank.className='muted';
+   rank.textContent=request.rank+' ранг';
+
+   const expiry=document.createElement('div');
+   expiry.className='muted';
+   expiry.textContent='Код действителен до: '+new Date(request.expires_at).toLocaleString('ru-RU');
+
+   info.append(name,vk,rank,expiry);
+
+   const actions=document.createElement('div');
+   actions.className='actions';
+
+   const approve=document.createElement('button');
+   approve.textContent='✓ Подтвердить';
+   approve.onclick=()=>approveLink(request.code);
+
+   const reject=document.createElement('button');
+   reject.textContent='Отклонить';
+   reject.className='delete';
+   reject.onclick=()=>rejectLink(request.code);
+
+   actions.append(approve,reject);
+   item.append(info,actions);
+   container.append(item);
+  });
+
+ }catch(error){
+  container.textContent='Ошибка: '+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+
+// Подтверждение привязки
+async function approveLink(code){
+ if(!confirm('Ты проверил личность модератора и хочешь привязать этот VK ID?'))return;
+
+ try{
+  await moderatorRequest(
+   '/api/link-requests/'+encodeURIComponent(code)+'/approve',
+   {method:'POST'}
+  );
+
+  alert('✓ VK ID успешно привязан!');
+
+  await loadLinkRequests();
+  await refreshModerators();
+
+ }catch(error){
+  alert('Ошибка: '+error.message);
+ }
+}
+
+// Отклонение запроса
+async function rejectLink(code){
+ if(!confirm('Отклонить этот запрос?'))return;
+
+ try{
+  await moderatorRequest(
+   '/api/link-requests/'+encodeURIComponent(code),
+   {method:'DELETE'}
+  );
+
+  await loadLinkRequests();
+
+ }catch(error){
+  alert('Ошибка: '+error.message);
+ }
+}
+
+// Публикация объявления в VK
 async function publishAnnouncement(){
  const text=document.getElementById('announceText').value.trim();
  const password=document.getElementById('announcePassword').value;
  const status=document.getElementById('announceStatus');
  const button=document.getElementById('publishButton');
- if(!text){status.textContent='Напиши текст объявления.';return;}
- if(!password){status.textContent='Введи пароль модератора.';return;}
+
+ if(!text){
+  status.textContent='Напиши текст объявления.';
+  return;
+ }
+
+ if(!password){
+  status.textContent='Введи пароль модератора.';
+  return;
+ }
+
  button.disabled=true;
  status.textContent='Отправляем объявление...';
+
  try{
   const response=await fetch(API+'/api/announce',{
    method:'POST',
-   headers:{'Content-Type':'application/json','X-Announce-Password':password},
+   headers:{
+    'Content-Type':'application/json',
+    'X-Announce-Password':password
+   },
    body:JSON.stringify({message:text})
   });
+
   const result=await response.json();
+
   if(!response.ok)throw new Error(result.error||'Ошибка отправки.');
+
   status.textContent='✓ Объявление отправлено в семейную беседу!';
   document.getElementById('announceText').value='';
   document.getElementById('announcePassword').value='';
+
  }catch(error){
   status.textContent='Ошибка: '+error.message;
  }finally{
