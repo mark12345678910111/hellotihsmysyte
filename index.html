@@ -142,7 +142,7 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <option value="9">Ранг 9</option>
 <option value="10">Ранг 10</option>
 </select>
-<input id="memberVkId" inputmode="numeric" placeholder="VK ID (необязательно)">
+<input id="memberVkId" inputmode="numeric" placeholder="VK ID (обязательно при добавлении)" required>
 <button class="publish" id="saveMemberButton" onclick="saveMember()">＋ ДОБАВИТЬ УЧАСТНИКА</button>
 <button class="publish" id="cancelMemberButton" onclick="cancelMemberEdit()" style="display:none">ОТМЕНА</button>
 </div>
@@ -333,6 +333,7 @@ async function saveMember(){
  const vk_id=document.getElementById('memberVkId').value.trim();
  const status=document.getElementById('memberStatus');
  if(!nickname){status.textContent='Введи игровой ник.';return;}
+ if(editingMemberId===null&&!vk_id){status.textContent='Укажи VK ID участника — без него нельзя добавить в состав.';return;}
  if(vk_id&&!/^[0-9]+$/.test(vk_id)){status.textContent='VK ID должен содержать только цифры.';return;}
  const button=document.getElementById('saveMemberButton');button.disabled=true;status.textContent='Сохраняем...';
  try{
