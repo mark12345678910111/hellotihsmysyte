@@ -631,7 +631,8 @@ app.post("/api/announce", async (req, res) => {
 
 // Callback API VK
 app.post("/vk/callback", async (req, res) => {
-  const body = req.body;
+  const body = req.body || {};
+  console.log("VK callback received:", body.type || "unknown");
 
   if (body.type === "confirmation") {
     return res.send(VK_CONFIRMATION_CODE || "");
@@ -639,32 +640,54 @@ app.post("/vk/callback", async (req, res) => {
 
   if (body.type === "message_new") {
     try {
-      const message = body.object.message;
+      const message = body.object?.message || body.object || {};
       const text = (message.text || "").trim();
       const senderId = Number(message.from_id);
+      const peerId = Number(message.peer_id);
+      const conversationMessageId = Number(message.conversation_message_id);
+
+      console.log("VK message_new:", {
+        senderId,
+        peerId,
+        conversationMessageId
+      });
 
       // Проверяем мут до обработки команд и обычных сообщений
-      if (Number(message.peer_id) === 2000000001 && senderId > 0) {
+      if (peerId === 2000000001 && senderId > 0) {
         const moderator = await supabaseRequest(
           "moderators",
           "?vk_id=eq." + senderId + "&select=id"
         );
+        console.log("Mute check - moderator matches:", moderator.length);
+
         if (!moderator.length) {
           const activeMutes = await supabaseRequest(
             "mutes",
             "?vk_id=eq." + senderId +
               "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) +
-              "&select=vk_id"
+              "&select=vk_id,expires_at"
           );
+          console.log("Mute check - active mute matches:", activeMutes.length);
+
           if (activeMutes.length) {
-            const conversationMessageId = Number(message.conversation_message_id);
             if (conversationMessageId > 0) {
-              const deletion = await deleteVkMessage(message.peer_id, conversationMessageId);
-              if (deletion.error) console.error("VK delete error:", deletion.error);
+              const deletion = await deleteVkMessage(peerId, conversationMessageId);
+              console.log("VK delete response:", JSON.stringify(deletion));
+            } else {
+              console.error("VK delete skipped: conversation_message_id is missing", {
+                peerId,
+                senderId,
+                messageKeys: Object.keys(message)
+              });
             }
             return res.send("ok");
           }
         }
+      } else {
+        console.log("Mute check skipped: message is not from target conversation or sender ID is invalid", {
+          peerId,
+          senderId
+        });
       }
 
       // Команда привязки: привязка 1234abcd
