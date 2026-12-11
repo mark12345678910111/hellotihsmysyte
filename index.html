@@ -675,6 +675,7 @@ async function deleteModerator(id){
 
 async function refreshModerators(){
  moderators=await moderatorRequest('/api/moderators');
+ await loadVkAvatars(moderators.map(m=>m.vk_id).filter(Boolean));
  renderModerators();
 }
 
