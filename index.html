@@ -24,6 +24,13 @@ h2{color:#e0a4ff;text-shadow:0 0 13px #a020f0;font-size:27px}
 .card{background:linear-gradient(145deg,#180d25,#0d0815);border:1px solid #7132a0;border-radius:14px;padding:23px;margin-bottom:20px;box-shadow:0 0 12px #9b20e822,inset 0 0 15px #8f24bb0d;transition:.25s}
 .card:hover{border-color:#d45cff;box-shadow:0 0 22px #a020f055}
 .card h3{color:#e3b4ff}
+.member-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.member-add-trigger{padding:7px 12px;border:1px solid #9b42d0;border-radius:8px;background:transparent;color:#e5baff;font-size:13px;font-weight:bold;cursor:pointer}
+.member-add-trigger:hover{background:#281039;border-color:#d45cff;box-shadow:0 0 12px #a020f066}
+.member-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:#05020bd9;backdrop-filter:blur(5px)}
+.member-modal[hidden]{display:none!important}
+.member-modal-card{width:min(100%,520px);max-height:90vh;overflow-y:auto;margin:0;box-shadow:0 0 35px #a020f088}
+.member-modal-card .modal-close{float:right;padding:5px 10px;border:1px solid #8535b5;border-radius:7px;background:#170c24;color:#e9caff;cursor:pointer}
 .stat{font-size:38px;font-weight:bold;color:#d45cff;text-shadow:0 0 15px #a020f0}
 small{color:var(--muted)}
 textarea,input,select{width:100%;padding:14px;margin:12px 0;background:#090510;color:white;border:1px solid #8535b5;border-radius:9px;font:inherit;outline:none}
@@ -105,7 +112,9 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button class="publish" onclick="loadMembers()">♛ ЗАГРУЗИТЬ СОСТАВ</button>
 <p id="memberStatus" role="status">Сначала подтверди пароль во вкладке «Доступ».</p>
 </div>
-<div class="card" id="memberEditor" hidden>
+<div class="member-modal" id="memberEditor" hidden onclick="if(event.target===this)cancelMemberEdit()">
+<div class="card member-modal-card">
+<button class="modal-close" type="button" onclick="cancelMemberEdit()">✕</button>
 <h3 id="memberEditorTitle">Добавить участника</h3>
 <input id="memberNickname" maxlength="50" placeholder="Игровой ник участника">
 <select id="memberRank">
@@ -124,8 +133,12 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <button class="publish" id="saveMemberButton" onclick="saveMember()">＋ ДОБАВИТЬ УЧАСТНИКА</button>
 <button class="publish" id="cancelMemberButton" onclick="cancelMemberEdit()" style="display:none">ОТМЕНА</button>
 </div>
+</div>
 <div class="card" id="memberListCard" hidden>
-<h3>Участники семьи</h3>
+<div class="member-list-heading">
+<h3>Состав семьи</h3>
+<button class="member-add-trigger" type="button" onclick="openAddMember()">＋ Добавить участника</button>
+</div>
 <input id="memberSearch" placeholder="Поиск по игровому нику" oninput="renderMembers()">
 <div id="memberList"></div>
 </div>
@@ -254,7 +267,6 @@ async function loadMembers(){
  try{
   const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
   familyMembers=results[0];familyMutes=results[1];
-  document.getElementById('memberEditor').hidden=false;
   document.getElementById('memberListCard').hidden=false;
   renderMembers();
   status.textContent='✓ Доступ разрешён. Состав семьи загружен.';
@@ -321,6 +333,18 @@ async function saveMember(){
  finally{button.disabled=false;}
 }
 
+function openAddMember(){
+ editingMemberId=null;
+ document.getElementById('memberNickname').value='';
+ document.getElementById('memberRank').value='1';
+ document.getElementById('memberVkId').value='';
+ document.getElementById('memberEditorTitle').textContent='Добавить участника';
+ document.getElementById('saveMemberButton').textContent='＋ ДОБАВИТЬ УЧАСТНИКА';
+ document.getElementById('cancelMemberButton').style.display='none';
+ document.getElementById('memberEditor').hidden=false;
+ document.getElementById('memberNickname').focus();
+}
+
 function startMemberEdit(id){
  const m=familyMembers.find(x=>x.id===id);if(!m)return;
  editingMemberId=id;
@@ -330,6 +354,7 @@ function startMemberEdit(id){
  document.getElementById('memberEditorTitle').textContent='Изменить участника';
  document.getElementById('saveMemberButton').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';
  document.getElementById('cancelMemberButton').style.display='inline-block';
+ document.getElementById('memberEditor').hidden=false;
  document.getElementById('memberNickname').focus();
 }
 
@@ -341,6 +366,7 @@ function cancelMemberEdit(){
  document.getElementById('memberEditorTitle').textContent='Добавить участника';
  document.getElementById('saveMemberButton').textContent='＋ ДОБАВИТЬ УЧАСТНИКА';
  document.getElementById('cancelMemberButton').style.display='none';
+ document.getElementById('memberEditor').hidden=true;
 }
 
 async function refreshMembers(){
