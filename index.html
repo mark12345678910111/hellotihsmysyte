@@ -5,392 +5,277 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SOPRANO CONTROL</title>
-
 <style>
-* {
-  box-sizing: border-box;
-}
-
-:root {
-  --bg: #07040d;
-  --panel: #10091b;
-  --purple: #a020f0;
-  --neon: #d45cff;
-  --text: #f5eaff;
-  --muted: #a99ab9;
-}
-
-body {
-  margin: 0;
-  background:
-    radial-gradient(ellipse at 50% 0%, #321052 0%, transparent 45%),
-    var(--bg);
-  color: var(--text);
-  font-family: Arial, sans-serif;
-  min-height: 100vh;
-}
-
-header {
-  text-align: center;
-  padding: 38px 15px 28px;
-  border-bottom: 1px solid #7923a9;
-  box-shadow: 0 0 25px #9d20e855;
-}
-
-.logo {
-  font-size: 38px;
-  font-weight: bold;
-  letter-spacing: 3px;
-  color: #e4b5ff;
-  text-shadow:
-    0 0 8px #c34aff,
-    0 0 20px #a020f0,
-    0 0 40px #a020f0;
-}
-
-header p {
-  color: #c4a4dc;
-  letter-spacing: 2px;
-  font-size: 12px;
-}
-
-nav {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 17px;
-  background: #0c0714ee;
-  border-bottom: 1px solid #562276;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  backdrop-filter: blur(12px);
-}
-
-nav button {
-  padding: 12px 19px;
-  background: #170c24;
-  border: 1px solid #672b91;
-  border-radius: 9px;
-  color: #e9caff;
-  cursor: pointer;
-  transition: .25s;
-  font-size: 14px;
-}
-
-nav button:hover,
-nav button.selected {
-  background: #7d20b5;
-  color: white;
-  box-shadow:
-    0 0 10px #b33cff,
-    0 0 25px #9b24d9;
-  border-color: #df9cff;
-}
-
-main {
-  max-width: 1150px;
-  margin: auto;
-  padding: 35px 22px;
-}
-
-.page {
-  display: none;
-  animation: appear .3s ease;
-}
-
-.page.active {
-  display: block;
-}
-
-@keyframes appear {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-h2 {
-  color: #e0a4ff;
-  text-shadow: 0 0 13px #a020f0;
-  font-size: 27px;
-}
-
-.card {
-  background: linear-gradient(145deg, #180d25, #0d0815);
-  border: 1px solid #7132a0;
-  border-radius: 14px;
-  padding: 23px;
-  margin-bottom: 20px;
-  box-shadow:
-    0 0 12px #9b20e822,
-    inset 0 0 15px #8f24bb0d;
-  transition: .25s;
-}
-
-.card:hover {
-  border-color: #d45cff;
-  box-shadow: 0 0 22px #a020f055;
-}
-
-.card h3 {
-  color: #e3b4ff;
-}
-
-.stat {
-  font-size: 38px;
-  font-weight: bold;
-  color: #d45cff;
-  text-shadow: 0 0 15px #a020f0;
-}
-
-small {
-  color: var(--muted);
-}
-
-textarea,
-input {
-  width: 100%;
-  padding: 14px;
-  margin: 12px 0;
-  background: #090510;
-  color: white;
-  border: 1px solid #8535b5;
-  border-radius: 9px;
-  font: inherit;
-  outline: none;
-}
-
-textarea {
-  min-height: 140px;
-  resize: vertical;
-}
-
-textarea:focus,
-input:focus {
-  border-color: #d45cff;
-  box-shadow: 0 0 14px #a020f077;
-}
-
-.publish {
-  padding: 14px 22px;
-  border: 1px solid #e6aaff;
-  border-radius: 9px;
-  background: linear-gradient(90deg, #7819b1, #b02be8);
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-  box-shadow: 0 0 15px #a020f066;
-  transition: .2s;
-}
-
-.publish:hover {
-  box-shadow: 0 0 25px #d45cff;
-  transform: translateY(-2px);
-}
-
-.publish:disabled {
-  opacity: .5;
-  cursor: wait;
-  transform: none;
-}
-
-#announceStatus {
-  margin-top: 15px;
-  color: #dcaaff;
-}
-
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #776587;
-  border-top: 1px solid #321344;
-  font-size: 12px;
-}
-
-@media(max-width:600px) {
-  .logo {
-    font-size: 25px;
-    letter-spacing: 1px;
-  }
-
-  nav {
-    position: relative;
-    gap: 7px;
-  }
-
-  nav button {
-    flex: 1 1 42%;
-    padding: 12px 6px;
-  }
-
-  main {
-    padding: 22px 14px;
-  }
-}
+*{box-sizing:border-box}
+:root{--bg:#07040d;--panel:#10091b;--purple:#a020f0;--neon:#d45cff;--text:#f5eaff;--muted:#a99ab9}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#321052 0%,transparent 45%),var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{text-align:center;padding:38px 15px 28px;border-bottom:1px solid #7923a9;box-shadow:0 0 25px #9d20e855}
+.logo{font-size:38px;font-weight:bold;letter-spacing:3px;color:#e4b5ff;text-shadow:0 0 8px #c34aff,0 0 20px #a020f0,0 0 40px #a020f0}
+header p{color:#c4a4dc;letter-spacing:2px;font-size:12px}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:17px;background:#0c0714ee;border-bottom:1px solid #562276;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
+nav button{padding:12px 19px;background:#170c24;border:1px solid #672b91;border-radius:9px;color:#e9caff;cursor:pointer;transition:.25s;font-size:14px}
+nav button:hover,nav button.selected{background:#7d20b5;color:white;box-shadow:0 0 10px #b33cff,0 0 25px #9b24d9;border-color:#df9cff}
+main{max-width:1150px;margin:auto;padding:35px 22px}
+.page{display:none;animation:appear .3s ease}
+.page.active{display:block}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+h2{color:#e0a4ff;text-shadow:0 0 13px #a020f0;font-size:27px}
+.card{background:linear-gradient(145deg,#180d25,#0d0815);border:1px solid #7132a0;border-radius:14px;padding:23px;margin-bottom:20px;box-shadow:0 0 12px #9b20e822,inset 0 0 15px #8f24bb0d;transition:.25s}
+.card:hover{border-color:#d45cff;box-shadow:0 0 22px #a020f055}
+.card h3{color:#e3b4ff}
+.stat{font-size:38px;font-weight:bold;color:#d45cff;text-shadow:0 0 15px #a020f0}
+small{color:var(--muted)}
+textarea,input,select{width:100%;padding:14px;margin:12px 0;background:#090510;color:white;border:1px solid #8535b5;border-radius:9px;font:inherit;outline:none}
+select option{background:#10091b;color:white}
+textarea{min-height:140px;resize:vertical}
+textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px #a020f077}
+.publish{padding:14px 22px;border:1px solid #e6aaff;border-radius:9px;background:linear-gradient(90deg,#7819b1,#b02be8);color:white;font-weight:bold;cursor:pointer;box-shadow:0 0 15px #a020f066;transition:.2s}
+.publish:hover{box-shadow:0 0 25px #d45cff;transform:translateY(-2px)}
+.publish:disabled{opacity:.5;cursor:wait;transform:none}
+#announceStatus,#moderatorStatus{margin-top:15px;color:#dcaaff}
+.moderator-item{background:#0b0612;border:1px solid #542276;border-radius:10px;padding:16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.moderator-info strong{color:#e4b5ff;font-size:16px}
+.rank{color:#d45cff;font-size:13px;margin-top:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{padding:9px 13px;border-radius:7px;border:1px solid #8535b5;background:#210e32;color:white;cursor:pointer}
+.actions button:hover{background:#7020a0}
+.actions .delete{border-color:#a33b68;background:#32101f}
+.muted{color:var(--muted)}
+footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344;font-size:12px}
+@media(max-width:600px){.logo{font-size:25px;letter-spacing:1px}nav{position:relative;gap:7px}nav button{flex:1 1 42%;padding:12px 6px}main{padding:22px 14px}.moderator-item{align-items:flex-start}}
 </style>
 </head>
-
 <body>
-
 <header>
-  <div class="logo">♛ SOPRANO CONTROL</div>
-  <p>ARIZONA RP · SERVER 28 · FAMILY SOPRANO</p>
+<div class="logo">♛ SOPRANO CONTROL</div>
+<p>ARIZONA RP · SERVER 28 · FAMILY SOPRANO</p>
 </header>
-
 <nav>
-  <button class="selected" onclick="showPage('home',this)">⌂ Главная</button>
-  <button onclick="showPage('members',this)">♟ Состав семьи</button>
-  <button onclick="showPage('admin',this)">♜ Модераторы</button>
-  <button onclick="showPage('news',this)">▣ Новости</button>
-  <button onclick="showPage('vk',this)">◈ VK</button>
+<button class="selected" onclick="showPage('home',this)">⌂ Главная</button>
+<button onclick="showPage('members',this)">♟ Состав семьи</button>
+<button onclick="showPage('admin',this)">♜ Модераторы</button>
+<button onclick="showPage('news',this)">▣ Новости</button>
+<button onclick="showPage('vk',this)">◈ VK</button>
 </nav>
-
 <main>
-
 <section id="home" class="page active">
-  <h2>Главная панель</h2>
-
-  <div class="card">
-    <h3>Добро пожаловать в SOPRANO</h3>
-    <p>Единая система управления семьёй.</p>
-    <small>Arizona RP · Сервер 28</small>
-  </div>
-
-  <div class="card">
-    <p>Участники семьи</p>
-    <div class="stat">—</div>
-    <small>Данные добавим позже</small>
-  </div>
-
-  <div class="card">
-    <h3>Система управления</h3>
-    <p>Добро пожаловать в закрытую систему семьи Soprano.</p>
-    <small>CONTROL SYSTEM · ONLINE</small>
-  </div>
+<h2>Главная панель</h2>
+<div class="card"><h3>Добро пожаловать в SOPRANO</h3><p>Единая система управления семьёй.</p><small>Arizona RP · Сервер 28</small></div>
+<div class="card"><p>Участники семьи</p><div class="stat">—</div><small>Данные добавим позже</small></div>
+<div class="card"><h3>Система управления</h3><p>Добро пожаловать в закрытую систему семьи Soprano.</p><small>CONTROL SYSTEM · ONLINE</small></div>
 </section>
-
 <section id="members" class="page">
-  <h2>Состав семьи</h2>
-  <div class="card">
-    <h3>Участники Soprano</h3>
-    <p>Список участников появится здесь.</p>
-  </div>
+<h2>Состав семьи</h2>
+<div class="card"><h3>Участники Soprano</h3><p>Список участников появится здесь.</p></div>
 </section>
-
 <section id="admin" class="page">
-  <h2>Модераторы</h2>
-  <div class="card">
-    <h3>Администрация семьи</h3>
-    <p>Управление модераторами 9–10 рангов.</p>
-  </div>
+<h2>Модераторы</h2>
+<div class="card">
+<h3>Администрация семьи</h3>
+<p>Управление модераторами 9–10 рангов.</p>
+<input id="moderatorPassword" type="password" autocomplete="off" placeholder="Пароль администратора">
+<button class="publish" onclick="loadModerators()">♛ ВОЙТИ И ЗАГРУЗИТЬ СПИСОК</button>
+<p id="moderatorStatus" role="status">Введи пароль администратора, чтобы управлять списком.</p>
+</div>
+<div class="card" id="moderatorEditor" hidden>
+<h3 id="editorTitle">Добавить модератора</h3>
+<input id="moderatorNickname" maxlength="50" placeholder="Игровой ник модератора">
+<select id="moderatorRank">
+<option value="9">9 ранг</option>
+<option value="10">10 ранг</option>
+</select>
+<button class="publish" id="saveModeratorButton" onclick="saveModerator()">＋ СОХРАНИТЬ</button>
+<button class="publish" id="cancelEditButton" onclick="cancelEdit()" style="display:none">ОТМЕНА</button>
+</div>
+<div class="card" id="moderatorListCard" hidden>
+<h3>Список модераторов</h3>
+<div id="moderatorList"></div>
+</div>
 </section>
-
 <section id="news" class="page">
-  <h2>Новости семьи</h2>
-
-  <div class="card">
-    <h3>Новое объявление</h3>
-    <p>Отправка объявления напрямую в семейную беседу VK.</p>
-
-    <textarea id="announceText"
-      maxlength="3000"
-      placeholder="Напиши объявление..."></textarea>
-
-    <input
-      id="announcePassword"
-      type="password"
-      autocomplete="off"
-      placeholder="Пароль модератора">
-
-    <button class="publish" id="publishButton"
-      onclick="publishAnnouncement()">
-      ♛ ОПУБЛИКОВАТЬ В БЕСЕДУ
-    </button>
-
-    <p id="announceStatus" role="status"></p>
-  </div>
+<h2>Новости семьи</h2>
+<div class="card">
+<h3>Новое объявление</h3>
+<p>Отправка объявления напрямую в семейную беседу VK.</p>
+<textarea id="announceText" maxlength="3000" placeholder="Напиши объявление..."></textarea>
+<input id="announcePassword" type="password" autocomplete="off" placeholder="Пароль модератора">
+<button class="publish" id="publishButton" onclick="publishAnnouncement()">♛ ОПУБЛИКОВАТЬ В БЕСЕДУ</button>
+<p id="announceStatus" role="status"></p>
+</div>
 </section>
-
 <section id="vk" class="page">
-  <h2>Подключение VK</h2>
-
-  <div class="card">
-    <h3>VK Integration</h3>
-    <p>Сообщество VK подключено к серверу SOPRANO CONTROL.</p>
-    <small>Соединение с сервером настроено.</small>
-  </div>
+<h2>Подключение VK</h2>
+<div class="card"><h3>VK Integration</h3><p>Сообщество VK подключено к серверу SOPRANO CONTROL.</p><small>Соединение с сервером настроено.</small></div>
 </section>
-
 </main>
-
-<footer>
-  SOPRANO CONTROL ♛ · ARIZONA RP · SERVER 28
-</footer>
-
+<footer>SOPRANO CONTROL ♛ · ARIZONA RP · SERVER 28</footer>
 <script>
-function showPage(id, button) {
-  document.querySelectorAll('.page').forEach(
-    page => page.classList.remove('active')
-  );
+const API = 'https://hellotihsmysyte.onrender.com';
+let moderators = [];
+let editingModeratorId = null;
 
-  document.querySelectorAll('nav button').forEach(
-    btn => btn.classList.remove('selected')
-  );
-
-  document.getElementById(id).classList.add('active');
-
-  if (button) button.classList.add('selected');
+function showPage(id,button){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('selected'));
+ document.getElementById(id).classList.add('active');
+ if(button)button.classList.add('selected');
 }
 
-async function publishAnnouncement() {
-  const text = document.getElementById('announceText').value.trim();
-  const password = document.getElementById('announcePassword').value;
-  const status = document.getElementById('announceStatus');
-  const button = document.getElementById('publishButton');
+function moderatorPassword(){
+ return document.getElementById('moderatorPassword').value;
+}
 
-  if (!text) {
-    status.textContent = 'Напиши текст объявления.';
-    return;
+async function moderatorRequest(path,options={}){
+ const response=await fetch(API+path,{
+  ...options,
+  headers:{
+   'Content-Type':'application/json',
+   'X-Announce-Password':moderatorPassword(),
+   ...(options.headers||{})
   }
+ });
+ const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
+ if(!response.ok)throw new Error(result.error||'Ошибка запроса');
+ return result;
+}
 
-  if (!password) {
-    status.textContent = 'Введи пароль модератора.';
-    return;
-  }
+async function loadModerators(){
+ const status=document.getElementById('moderatorStatus');
+ status.textContent='Загружаем список...';
+ try{
+  moderators=await moderatorRequest('/api/moderators');
+  document.getElementById('moderatorEditor').hidden=false;
+  document.getElementById('moderatorListCard').hidden=false;
+  renderModerators();
+  status.textContent='✓ Доступ разрешён. Список загружен.';
+ }catch(error){
+  status.textContent='Ошибка: '+error.message;
+ }
+}
 
-  button.disabled = true;
-  status.textContent = 'Отправляем объявление...';
+function renderModerators(){
+ const list=document.getElementById('moderatorList');
+ list.innerHTML='';
+ if(!moderators.length){
+  list.innerHTML='<p class="muted">Пока модераторов нет. Добавь первого выше.</p>';
+  return;
+ }
+ moderators.forEach(m=>{
+  const item=document.createElement('div');
+  item.className='moderator-item';
+  const info=document.createElement('div');
+  info.className='moderator-info';
+  const name=document.createElement('strong');
+  name.textContent=m.nickname;
+  const rank=document.createElement('div');
+  rank.className='rank';
+  rank.textContent=m.rank+' ранг';
+  info.append(name,rank);
+  const actions=document.createElement('div');
+  actions.className='actions';
+  const edit=document.createElement('button');
+  edit.textContent='Изменить';
+  edit.onclick=()=>startEdit(m.id);
+  const remove=document.createElement('button');
+  remove.textContent='Удалить';
+  remove.className='delete';
+  remove.onclick=()=>deleteModerator(m.id);
+  actions.append(edit,remove);
+  item.append(info,actions);
+  list.append(item);
+ });
+}
 
-  try {
-    const response = await fetch(
-      'https://hellotihsmysyte.onrender.com/api/announce',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Announce-Password': password
-        },
-        body: JSON.stringify({ message: text })
-      }
-    );
+async function saveModerator(){
+ const nickname=document.getElementById('moderatorNickname').value.trim();
+ const rank=Number(document.getElementById('moderatorRank').value);
+ const status=document.getElementById('moderatorStatus');
+ if(!nickname){status.textContent='Введи игровой ник.';return;}
+ const button=document.getElementById('saveModeratorButton');
+ button.disabled=true;
+ status.textContent='Сохраняем...';
+ try{
+  const editing=editingModeratorId!==null;
+  await moderatorRequest(
+   editing?'/api/moderators/'+editingModeratorId:'/api/moderators',
+   {method:editing?'PUT':'POST',body:JSON.stringify({nickname,rank})}
+  );
+  cancelEdit();
+  await refreshModerators();
+  status.textContent=editing?'✓ Изменения сохранены.':'✓ Модератор добавлен.';
+ }catch(error){
+  status.textContent='Ошибка: '+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
 
-    const result = await response.json();
+function startEdit(id){
+ const m=moderators.find(x=>x.id===id);
+ if(!m)return;
+ editingModeratorId=id;
+ document.getElementById('moderatorNickname').value=m.nickname;
+ document.getElementById('moderatorRank').value=String(m.rank);
+ document.getElementById('editorTitle').textContent='Изменить модератора';
+ document.getElementById('saveModeratorButton').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';
+ document.getElementById('cancelEditButton').style.display='inline-block';
+ document.getElementById('moderatorNickname').focus();
+}
 
-    if (!response.ok) {
-      throw new Error(result.error || 'Ошибка отправки.');
-    }
+function cancelEdit(){
+ editingModeratorId=null;
+ document.getElementById('moderatorNickname').value='';
+ document.getElementById('moderatorRank').value='9';
+ document.getElementById('editorTitle').textContent='Добавить модератора';
+ document.getElementById('saveModeratorButton').textContent='＋ СОХРАНИТЬ';
+ document.getElementById('cancelEditButton').style.display='none';
+}
 
-    status.textContent = '✓ Объявление отправлено в семейную беседу!';
-    document.getElementById('announceText').value = '';
-    document.getElementById('announcePassword').value = '';
+async function deleteModerator(id){
+ const m=moderators.find(x=>x.id===id);
+ if(!m||!confirm('Удалить модератора '+m.nickname+'?'))return;
+ const status=document.getElementById('moderatorStatus');
+ status.textContent='Удаляем...';
+ try{
+  await moderatorRequest('/api/moderators/'+id,{method:'DELETE'});
+  await refreshModerators();
+  status.textContent='✓ Модератор удалён.';
+ }catch(error){
+  status.textContent='Ошибка: '+error.message;
+ }
+}
 
-  } catch (error) {
-    status.textContent = 'Ошибка: ' + error.message;
-  } finally {
-    button.disabled = false;
-  }
+async function refreshModerators(){
+ moderators=await moderatorRequest('/api/moderators');
+ renderModerators();
+}
+
+async function publishAnnouncement(){
+ const text=document.getElementById('announceText').value.trim();
+ const password=document.getElementById('announcePassword').value;
+ const status=document.getElementById('announceStatus');
+ const button=document.getElementById('publishButton');
+ if(!text){status.textContent='Напиши текст объявления.';return;}
+ if(!password){status.textContent='Введи пароль модератора.';return;}
+ button.disabled=true;
+ status.textContent='Отправляем объявление...';
+ try{
+  const response=await fetch(API+'/api/announce',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','X-Announce-Password':password},
+   body:JSON.stringify({message:text})
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Ошибка отправки.');
+  status.textContent='✓ Объявление отправлено в семейную беседу!';
+  document.getElementById('announceText').value='';
+  document.getElementById('announcePassword').value='';
+ }catch(error){
+  status.textContent='Ошибка: '+error.message;
+ }finally{
+  button.disabled=false;
+ }
 }
 </script>
-
 </body>
 </html>
