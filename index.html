@@ -56,6 +56,10 @@ textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px
 #announceStatus,#moderatorStatus{margin-top:15px;color:#dcaaff}
 .moderator-item{background:#0b0612;border:1px solid #542276;border-radius:10px;padding:16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .moderator-info strong{color:#e4b5ff;font-size:16px}
+.profile-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;border:2px solid #a94bd8;box-shadow:0 0 12px #a020f066;background:#170c24}
+.profile-avatar-placeholder{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #7132a0;background:#170c24;color:#c99be8;font-size:20px}
+.member-profile,.moderator-profile{display:flex;align-items:center;gap:12px;min-width:0}
+
 .rank{color:#d45cff;font-size:13px;margin-top:6px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions button{padding:9px 13px;border-radius:7px;border:1px solid #8535b5;background:#210e32;color:white;cursor:pointer}
@@ -279,6 +283,33 @@ let familyMutes = [];
 let familyBans = [];
 let editingMemberId = null;
 
+const vkAvatarUrls = {};
+async function loadVkAvatars(ids){
+ const unique=[...new Set(ids.map(String).filter(id=>/^\d+$/.test(id)))];
+ if(!unique.length)return;
+ try{
+  for(let i=0;i<unique.length;i+=100){
+   const response=await fetch(API+'/api/avatars?ids='+unique.slice(i,i+100).join(','));
+   if(!response.ok)continue;
+   const result=await response.json();
+   Object.assign(vkAvatarUrls,result.avatars||{});
+  }
+ }catch(error){console.warn('Не удалось загрузить аватарки VK:',error);}
+}
+function createProfileAvatar(vkId,nickname){
+ const url=vkId?vkAvatarUrls[String(vkId)]: '';
+ if(url){
+  const img=document.createElement('img');
+  img.className='profile-avatar';img.src=url;img.alt='Аватар '+nickname;img.loading='lazy';img.referrerPolicy='no-referrer';
+  img.onerror=()=>{const placeholder=document.createElement('div');placeholder.className='profile-avatar-placeholder';placeholder.textContent='♟';img.replaceWith(placeholder);};
+  return img;
+ }
+ const placeholder=document.createElement('div');
+ placeholder.className='profile-avatar-placeholder';placeholder.textContent='♟';
+ return placeholder;
+}
+
+
 async function memberRequest(path,options={}){
  const response=await fetch(API+path,{
   ...options,
@@ -295,6 +326,7 @@ async function loadMembers(){
  try{
   const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes'),memberRequest('/api/bans')]);
   familyMembers=results[0];familyMutes=results[1];familyBans=results[2];
+  await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));
   document.getElementById('memberListCard').hidden=false;
   renderMembers();
   status.textContent='✓ Доступ разрешён. Состав семьи загружен.';
@@ -315,6 +347,8 @@ function renderMembers(){
   const rank=document.createElement('div');rank.className='rank';rank.textContent='Ранг '+m.rank;
   const vk=document.createElement('div');vk.className='muted';vk.textContent=m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан';
   info.append(name,rank,vk);
+  item.append(createProfileAvatar(m.vk_id,m.nickname));
+  item.classList.add('member-profile');
   const activeMute=m.vk_id?familyMutes.find(x=>String(x.vk_id)===String(m.vk_id)):null;
   if(activeMute){
    const muted=document.createElement('div');muted.className='rank';muted.textContent='🔇 ЗАМЬЮЧЕН ДО '+new Date(activeMute.expires_at).toLocaleString('ru-RU');info.append(muted);
@@ -391,7 +425,7 @@ function cancelMemberEdit(){
 
 async function refreshMembers(){
  const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes'),memberRequest('/api/bans')]);
- familyMembers=results[0];familyMutes=results[1];familyBans=results[2];renderMembers();
+ familyMembers=results[0];familyMutes=results[1];familyBans=results[2];await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));renderMembers();
 }
 
 function openModerationModal(type){
@@ -491,6 +525,7 @@ async function loadModerators(){
 
  try{
   moderators=await moderatorRequest('/api/moderators');
+  await loadVkAvatars(moderators.map(m=>m.vk_id).filter(Boolean));
 
   document.getElementById('moderatorEditor').hidden=false;
   document.getElementById('moderatorListCard').hidden=false;
@@ -535,6 +570,8 @@ function renderModerators(){
    : 'VK ID пока не привязан';
 
   info.append(name,rank,vk);
+  item.append(createProfileAvatar(m.vk_id,m.nickname));
+  item.classList.add('moderator-profile');
 
   const actions=document.createElement('div');
   actions.className='actions';
