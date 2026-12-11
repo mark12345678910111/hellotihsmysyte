@@ -798,6 +798,46 @@ app.post("/vk/callback", async (req, res) => {
         });
       }
 
+      // Команда /unmute: снять мут по VK ID или нику.
+      const unmuteCommand = text.match(/^\\/unmute\\s+(\\S+)$/i);
+      if (unmuteCommand && peerId === 2000000001 && senderId > 0) {
+        const moderator = await supabaseRequest(
+          "moderators",
+          "?vk_id=eq." + senderId + "&select=id"
+        );
+        if (!moderator.length) {
+          await sendVkMessage(peerId, "⛔ Команда /unmute доступна только привязанным модераторам.");
+          return res.send("ok");
+        }
+        const targetInput = unmuteCommand[1].trim();
+        const isVkId = /^[0-9]+$/.test(targetInput);
+        const targets = await supabaseRequest(
+          "family_members",
+          (isVkId
+            ? "?vk_id=eq." + encodeURIComponent(targetInput)
+            : "?nickname=eq." + encodeURIComponent(targetInput)) + "&select=id,nickname,vk_id"
+        );
+        if (!targets.length) {
+          await sendVkMessage(peerId, isVkId
+            ? "Не нашёл участника с VK ID " + targetInput + " в составе семьи на сайте."
+            : "Не нашёл участника с ником «" + targetInput + "» в составе семьи.");
+          return res.send("ok");
+        }
+        if (targets.length > 1) {
+          await sendVkMessage(peerId, "Нашёл несколько участников с таким значением. Укажи точный VK ID.");
+          return res.send("ok");
+        }
+        const target = targets[0];
+        const targetVkId = Number(target.vk_id);
+        if (!Number.isSafeInteger(targetVkId) || targetVkId <= 0) {
+          await sendVkMessage(peerId, "У участника «" + target.nickname + "» не указан корректный VK ID.");
+          return res.send("ok");
+        }
+        await supabaseRequest("mutes", "?vk_id=eq." + targetVkId, { method: "DELETE" });
+        await sendVkMessage(peerId, "🔊 Мут с «" + target.nickname + "» снят.");
+        return res.send("ok");
+      }
+
       // Команды /ban и /mute: доступны только привязанным модераторам.
       // Срок: число минут по умолчанию, либо суффикс m (минуты) / h (часы).
       const moderationCommand = text.match(/^\/(ban|mute)\s+(\d{1,5}(?:[mh])?)\s+(\S+)\s+(.+)$/i);
