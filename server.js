@@ -98,6 +98,26 @@ async function sendVkMessage(peerId, message) {
   return response.json();
 }
 
+
+
+// Удаление сообщения участника, находящегося в муте
+async function deleteVkMessage(peerId, messageId) {
+  const params = new URLSearchParams({
+    peer_id: String(peerId),
+    message_ids: String(messageId),
+    delete_for_all: "1",
+    group_id: String(process.env.VK_GROUP_ID || ""),
+    access_token: VK_ACCESS_TOKEN || "",
+    v: "5.199"
+  });
+  const response = await fetch("https://api.vk.com/method/messages.delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params
+  });
+  return response.json();
+}
+
 // Проверка сервера
 app.get("/api/status", (req, res) => {
   res.json({
@@ -421,6 +441,77 @@ app.delete(
   }
 );
 
+
+// Список активных мутов
+app.get("/api/mutes", checkModeratorPassword, async (req, res) => {
+  try {
+    const data = await supabaseRequest(
+      "mutes",
+      "?select=vk_id,reason,expires_at,created_at&expires_at=gt." +
+        encodeURIComponent(new Date().toISOString()) +
+        "&order=expires_at.asc"
+    );
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось загрузить список мутов" });
+  }
+});
+
+// Выдать мут
+app.post("/api/mutes", checkModeratorPassword, async (req, res) => {
+  try {
+    const vkId = Number(req.body.vk_id);
+    const duration = Number(req.body.duration_minutes);
+    const reason = typeof req.body.reason === "string" ? req.body.reason.trim().slice(0, 300) : "";
+
+    if (!Number.isSafeInteger(vkId) || vkId <= 0 ||
+        ![15, 60, 1440, 10080].includes(duration)) {
+      return res.status(400).json({ error: "Проверь VK ID и длительность мута" });
+    }
+
+    const moderators = await supabaseRequest(
+      "moderators",
+      "?vk_id=eq." + vkId + "&select=id,nickname"
+    );
+    if (moderators.length) {
+      return res.status(400).json({ error: "Нельзя выдать мут привязанному модератору" });
+    }
+
+    const expiresAt = new Date(Date.now() + duration * 60 * 1000).toISOString();
+    await supabaseRequest("mutes", "?on_conflict=vk_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({
+        vk_id: vkId,
+        reason,
+        expires_at: expiresAt
+      })
+    });
+
+    res.status(201).json({ ok: true, vk_id: vkId, expires_at: expiresAt });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось выдать мут" });
+  }
+});
+
+// Снять мут
+app.delete("/api/mutes/:vk_id", checkModeratorPassword, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.vk_id)) {
+      return res.status(400).json({ error: "Некорректный VK ID" });
+    }
+    await supabaseRequest("mutes", "?vk_id=eq." + req.params.vk_id, {
+      method: "DELETE"
+    });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось снять мут" });
+  }
+});
+
 // Публикация объявления в VK
 app.post("/api/announce", async (req, res) => {
   try {
@@ -478,6 +569,29 @@ app.post("/vk/callback", async (req, res) => {
       const message = body.object.message;
       const text = (message.text || "").trim();
       const senderId = Number(message.from_id);
+
+      // Проверяем мут до обработки команд и обычных сообщений
+      if (senderId > 0) {
+        const moderator = await supabaseRequest(
+          "moderators",
+          "?vk_id=eq." + senderId + "&select=id"
+        );
+        if (!moderator.length) {
+          const activeMutes = await supabaseRequest(
+            "mutes",
+            "?vk_id=eq." + senderId +
+              "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) +
+              "&select=vk_id"
+          );
+          if (activeMutes.length) {
+            if (message.id) {
+              const deletion = await deleteVkMessage(message.peer_id, message.id);
+              if (deletion.error) console.error("VK delete error:", deletion.error);
+            }
+            return res.send("ok");
+          }
+        }
+      }
 
       // Команда привязки: привязка 1234abcd
       const match = text.match(/^привязка\s+([a-f0-9]{8})$/i);
