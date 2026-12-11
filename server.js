@@ -1,77 +1,199 @@
 
 const express = require("express");
-const crypto = require("crypto");
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-
 app.use(express.json({ limit: "10kb" }));
 
-// Разрешаем запросы с нашего сайта
+// Разрешаем запросы с сайта
 app.use((req, res, next) => {
   const origin = "https://mark12345678910111.github.io";
 
   if (req.headers.origin === origin) {
     res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Announce-Password");
-    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, X-Announce-Password"
+    );
+    res.setHeader(
+      "Access-Control-Allow-Methods",
+      "GET, POST, PUT, DELETE, OPTIONS"
+    );
   }
 
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
-
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
-app.get("/", (req, res) => {
-  res.send("SOPRANO CONTROL ONLINE");
-});
+const {
+  VK_ACCESS_TOKEN,
+  VK_CONFIRMATION_CODE,
+  SITE_ANNOUNCE_PASSWORD,
+  SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY,
+  MODERATOR_ADMIN_PASSWORD
+} = process.env;
 
-app.get("/api/status", (req, res) => {
-  res.json({
-    status: "online",
-    project: "SOPRANO CONTROL"
+const SUPABASE_TABLE = "/rest/v1/moderators";
+
+function checkModeratorPassword(req, res, next) {
+  if (
+    !MODERATOR_ADMIN_PASSWORD ||
+    req.headers["x-announce-password"] !== MODERATOR_ADMIN_PASSWORD
+  ) {
+    return res.status(401).json({ error: "Неверный пароль администратора" });
+  }
+  next();
+}
+
+async function supabaseRequest(path, options = {}) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("Supabase не настроен в переменных Render");
+  }
+
+  const response = await fetch(`${SUPABASE_URL}${SUPABASE_TABLE}${path}`, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+      ...options.headers
+    }
   });
+
+  const text = await response.text();
+
+  if (!response.ok) {
+    throw new Error(`Supabase: ${text}`);
+  }
+
+  return text ? JSON.parse(text) : null;
+}
+
+// Проверка сервера
+app.get("/api/status", (req, res) => {
+  res.json({ ok: true, message: "SOPRANO CONTROL работает" });
 });
 
-// Отправка объявления с сайта в семейную беседу
-app.post("/api/announce", async (req, res) => {
-  const password = req.headers["x-announce-password"] || "";
-  const savedPassword = process.env.SITE_ANNOUNCE_PASSWORD || "";
-
-  if (!savedPassword || !password) {
-    return res.status(401).json({ error: "Нет доступа" });
-  }
-
-  const supplied = Buffer.from(password);
-  const saved = Buffer.from(savedPassword);
-
-  if (
-    supplied.length !== saved.length ||
-    !crypto.timingSafeEqual(supplied, saved)
-  ) {
-    return res.status(401).json({ error: "Неверный пароль" });
-  }
-
-  const message = req.body?.message;
-
-  if (
-    typeof message !== "string" ||
-    !message.trim() ||
-    message.length > 3000
-  ) {
-    return res.status(400).json({
-      error: "Текст пустой или слишком длинный"
-    });
-  }
-
+// Публичный список модераторов
+app.get("/api/moderators", async (req, res) => {
   try {
+    const data = await supabaseRequest(
+      "?select=id,nickname,rank,created_at&order=rank.desc,nickname.asc"
+    );
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось загрузить модераторов" });
+  }
+});
+
+// Добавление модератора
+app.post("/api/moderators", checkModeratorPassword, async (req, res) => {
+  try {
+    const { nickname, rank } = req.body;
+
+    if (
+      typeof nickname !== "string" ||
+      !nickname.trim() ||
+      nickname.trim().length > 50 ||
+      ![9, 10].includes(Number(rank))
+    ) {
+      return res.status(400).json({ error: "Проверь ник и ранг (9 или 10)" });
+    }
+
+    const data = await supabaseRequest("", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        nickname: nickname.trim(),
+        rank: Number(rank)
+      })
+    });
+
+    res.status(201).json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось добавить модератора" });
+  }
+});
+
+// Изменение модератора
+app.put("/api/moderators/:id", checkModeratorPassword, async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { nickname, rank } = req.body;
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({ error: "Некорректный ID" });
+    }
+
+    if (
+      typeof nickname !== "string" ||
+      !nickname.trim() ||
+      nickname.trim().length > 50 ||
+      ![9, 10].includes(Number(rank))
+    ) {
+      return res.status(400).json({ error: "Проверь ник и ранг (9 или 10)" });
+    }
+
+    const data = await supabaseRequest(`?id=eq.${id}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        nickname: nickname.trim(),
+        rank: Number(rank)
+      })
+    });
+
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось изменить модератора" });
+  }
+});
+
+// Удаление модератора
+app.delete("/api/moderators/:id", checkModeratorPassword, async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    if (!/^\d+$/.test(id)) {
+      return res.status(400).json({ error: "Некорректный ID" });
+    }
+
+    const data = await supabaseRequest(`?id=eq.${id}`, {
+      method: "DELETE",
+      headers: { Prefer: "return=representation" }
+    });
+
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось удалить модератора" });
+  }
+});
+
+// Публикация объявления в VK
+app.post("/api/announce", async (req, res) => {
+  try {
+    if (
+      !SITE_ANNOUNCE_PASSWORD ||
+      req.headers["x-announce-password"] !== SITE_ANNOUNCE_PASSWORD
+    ) {
+      return res.status(401).json({ error: "Неверный пароль публикации" });
+    }
+
+    const { message } = req.body;
+
+    if (typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({ error: "Введите текст объявления" });
+    }
+
     const params = new URLSearchParams({
-      access_token: process.env.VK_ACCESS_TOKEN || "",
       peer_id: "2000000001",
-      random_id: String(Date.now()),
       message: message.trim(),
+      random_id: String(Date.now()),
+      access_token: VK_ACCESS_TOKEN || "",
       v: "5.199"
     });
 
@@ -79,9 +201,7 @@ app.post("/api/announce", async (req, res) => {
       "https://api.vk.com/method/messages.send",
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        },
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: params
       }
     );
@@ -89,76 +209,54 @@ app.post("/api/announce", async (req, res) => {
     const result = await response.json();
 
     if (result.error) {
-      console.error("Ошибка VK:", result.error);
-      return res.status(502).json({
-        error: "VK не смог отправить объявление"
-      });
+      console.error("VK error:", result.error);
+      return res.status(502).json({ error: "VK не принял объявление" });
     }
 
-    console.log("Объявление отправлено в беседу:", result.response);
-
-    return res.json({ success: true });
+    res.json({ ok: true, result: result.response });
   } catch (error) {
-    console.error("Ошибка отправки объявления:", error);
-    return res.status(500).json({
-      error: "Ошибка сервера"
-    });
+    console.error(error);
+    res.status(500).json({ error: "Ошибка публикации объявления" });
   }
 });
 
-// Получение сообщений от VK
+// Callback API VK
 app.post("/vk/callback", async (req, res) => {
-  const event = req.body;
+  const body = req.body;
 
-  if (event.type === "confirmation") {
-    return res.send(process.env.VK_CONFIRMATION_CODE || "");
+  if (body.type === "confirmation") {
+    return res.send(VK_CONFIRMATION_CODE || "");
   }
 
-  res.send("ok");
+  if (body.type === "message_new") {
+    try {
+      const message = body.object.message;
+      const text = (message.text || "").toLowerCase();
 
-  if (event.type === "message_new") {
-    const message = event.object?.message;
-    if (!message) return;
-
-    const text = (message.text || "").trim().toLowerCase();
-
-    console.log("Новое сообщение VK:", text);
-
-    if (text.includes("бот")) {
-      try {
+      if (text.includes("бот")) {
         const params = new URLSearchParams({
-          access_token: process.env.VK_ACCESS_TOKEN || "",
           peer_id: String(message.peer_id),
-          random_id: "0",
           message: "SOPRANO CONTROL на связи! ♛",
+          random_id: String(Date.now()),
+          access_token: VK_ACCESS_TOKEN || "",
           v: "5.199"
         });
 
-        const response = await fetch(
-          "https://api.vk.com/method/messages.send",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: params
-          }
-        );
-
-        const result = await response.json();
-
-        if (result.error) {
-          console.error("Ошибка VK:", result.error);
-        } else {
-          console.log("Ответ отправлен!", result.response);
-        }
-      } catch (error) {
-        console.error("Ошибка отправки:", error);
+        await fetch("https://api.vk.com/method/messages.send", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params
+        });
       }
+    } catch (error) {
+      console.error("VK callback error:", error);
     }
   }
+
+  res.send("ok");
 });
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log("SOPRANO CONTROL server started");
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`SOPRANO CONTROL запущен на порту ${PORT}`);
 });
