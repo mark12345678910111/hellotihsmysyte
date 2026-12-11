@@ -5,119 +5,284 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SOPRANO CONTROL</title>
+
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #07040d;
+  --panel: #10091b;
+  --purple: #a020f0;
+  --neon: #d45cff;
+  --text: #f5eaff;
+  --muted: #a99ab9;
+}
+
 body {
   margin: 0;
-  background: #09070e;
-  color: #eee8f5;
+  background:
+    radial-gradient(ellipse at 50% 0%, #321052 0%, transparent 45%),
+    var(--bg);
+  color: var(--text);
   font-family: Arial, sans-serif;
+  min-height: 100vh;
 }
-header {
-  padding: 25px;
-  background: #120b1d;
-  border-bottom: 1px solid #7135a5;
-}
-header h1 { color: #bd83ff; margin: 0; }
-header p { color: #a99bb8; }
-.layout { display: flex; min-height: 85vh; }
-nav {
-  width: 220px;
-  padding: 20px;
-  background: #100b17;
-}
-nav button {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  margin-bottom: 9px;
-  background: #21142f;
-  border: 1px solid #493064;
-  border-radius: 8px;
-  color: white;
-  text-align: left;
-  cursor: pointer;
-}
-nav button:hover { background: #49236b; }
-main { padding: 28px; flex: 1; min-width: 0; }
-.card {
-  background: #171020;
-  border: 1px solid #39234d;
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 18px;
-}
-h2 { color: #c18aff; }
-.stat { font-size: 30px; color: #c18aff; }
-.page { display: none; }
-.page.active { display: block; }
-small { color: #a99bb8; }
 
-textarea, input {
-  display: block;
-  width: 100%;
-  margin: 12px 0;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid #493064;
-  background: #0e0915;
-  color: white;
-  font: inherit;
+header {
+  text-align: center;
+  padding: 38px 15px 28px;
+  border-bottom: 1px solid #7923a9;
+  box-shadow: 0 0 25px #9d20e855;
 }
-textarea { min-height: 130px; resize: vertical; }
+
+.logo {
+  font-size: 38px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  color: #e4b5ff;
+  text-shadow:
+    0 0 8px #c34aff,
+    0 0 20px #a020f0,
+    0 0 40px #a020f0;
+}
+
+header p {
+  color: #c4a4dc;
+  letter-spacing: 2px;
+  font-size: 12px;
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 17px;
+  background: #0c0714ee;
+  border-bottom: 1px solid #562276;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(12px);
+}
+
+nav button {
+  padding: 12px 19px;
+  background: #170c24;
+  border: 1px solid #672b91;
+  border-radius: 9px;
+  color: #e9caff;
+  cursor: pointer;
+  transition: .25s;
+  font-size: 14px;
+}
+
+nav button:hover,
+nav button.selected {
+  background: #7d20b5;
+  color: white;
+  box-shadow:
+    0 0 10px #b33cff,
+    0 0 25px #9b24d9;
+  border-color: #df9cff;
+}
+
+main {
+  max-width: 1150px;
+  margin: auto;
+  padding: 35px 22px;
+}
+
+.page {
+  display: none;
+  animation: appear .3s ease;
+}
+
+.page.active {
+  display: block;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+h2 {
+  color: #e0a4ff;
+  text-shadow: 0 0 13px #a020f0;
+  font-size: 27px;
+}
+
+.card {
+  background: linear-gradient(145deg, #180d25, #0d0815);
+  border: 1px solid #7132a0;
+  border-radius: 14px;
+  padding: 23px;
+  margin-bottom: 20px;
+  box-shadow:
+    0 0 12px #9b20e822,
+    inset 0 0 15px #8f24bb0d;
+  transition: .25s;
+}
+
+.card:hover {
+  border-color: #d45cff;
+  box-shadow: 0 0 22px #a020f055;
+}
+
+.card h3 {
+  color: #e3b4ff;
+}
+
+.stat {
+  font-size: 38px;
+  font-weight: bold;
+  color: #d45cff;
+  text-shadow: 0 0 15px #a020f0;
+}
+
+small {
+  color: var(--muted);
+}
+
+textarea,
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 12px 0;
+  background: #090510;
+  color: white;
+  border: 1px solid #8535b5;
+  border-radius: 9px;
+  font: inherit;
+  outline: none;
+}
+
+textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+textarea:focus,
+input:focus {
+  border-color: #d45cff;
+  box-shadow: 0 0 14px #a020f077;
+}
+
 .publish {
-  padding: 13px 20px;
-  background: #7135a5;
-  border: 0;
-  border-radius: 8px;
+  padding: 14px 22px;
+  border: 1px solid #e6aaff;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #7819b1, #b02be8);
   color: white;
   font-weight: bold;
   cursor: pointer;
+  box-shadow: 0 0 15px #a020f066;
+  transition: .2s;
 }
-.publish:disabled { opacity: .5; cursor: wait; }
-#announceStatus { margin-top: 15px; }
+
+.publish:hover {
+  box-shadow: 0 0 25px #d45cff;
+  transform: translateY(-2px);
+}
+
+.publish:disabled {
+  opacity: .5;
+  cursor: wait;
+  transform: none;
+}
+
+#announceStatus {
+  margin-top: 15px;
+  color: #dcaaff;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #776587;
+  border-top: 1px solid #321344;
+  font-size: 12px;
+}
 
 @media(max-width:600px) {
-  .layout { display:block; }
-  nav { width:100%; }
-  main { padding: 16px; }
+  .logo {
+    font-size: 25px;
+    letter-spacing: 1px;
+  }
+
+  nav {
+    position: relative;
+    gap: 7px;
+  }
+
+  nav button {
+    flex: 1 1 42%;
+    padding: 12px 6px;
+  }
+
+  main {
+    padding: 22px 14px;
+  }
 }
 </style>
 </head>
+
 <body>
 
 <header>
-  <h1>♛ SOPRANO CONTROL</h1>
-  <p>Arizona RP · Сервер 28 · Семья Soprano</p>
+  <div class="logo">♛ SOPRANO CONTROL</div>
+  <p>ARIZONA RP · SERVER 28 · FAMILY SOPRANO</p>
 </header>
 
-<div class="layout">
 <nav>
-  <button onclick="showPage('home')">⌂ Главная</button>
-  <button onclick="showPage('members')">♟ Состав семьи</button>
-  <button onclick="showPage('news')">▣ Новости</button>
-  <button onclick="showPage('admin')">♜ Администрация</button>
-  <button onclick="showPage('vk')">◈ Подключение VK</button>
+  <button class="selected" onclick="showPage('home',this)">⌂ Главная</button>
+  <button onclick="showPage('members',this)">♟ Состав семьи</button>
+  <button onclick="showPage('admin',this)">♜ Модераторы</button>
+  <button onclick="showPage('news',this)">▣ Новости</button>
+  <button onclick="showPage('vk',this)">◈ VK</button>
 </nav>
 
 <main>
+
 <section id="home" class="page active">
   <h2>Главная панель</h2>
+
   <div class="card">
-    <h3>Добро пожаловать в Soprano</h3>
+    <h3>Добро пожаловать в SOPRANO</h3>
     <p>Единая система управления семьёй.</p>
     <small>Arizona RP · Сервер 28</small>
   </div>
+
   <div class="card">
     <p>Участники семьи</p>
     <div class="stat">—</div>
     <small>Данные добавим позже</small>
   </div>
+
+  <div class="card">
+    <h3>Система управления</h3>
+    <p>Добро пожаловать в закрытую систему семьи Soprano.</p>
+    <small>CONTROL SYSTEM · ONLINE</small>
+  </div>
 </section>
 
 <section id="members" class="page">
   <h2>Состав семьи</h2>
-  <div class="card">Список участников появится здесь.</div>
+  <div class="card">
+    <h3>Участники Soprano</h3>
+    <p>Список участников появится здесь.</p>
+  </div>
+</section>
+
+<section id="admin" class="page">
+  <h2>Модераторы</h2>
+  <div class="card">
+    <h3>Администрация семьи</h3>
+    <p>Управление модераторами 9–10 рангов.</p>
+  </div>
 </section>
 
 <section id="news" class="page">
@@ -125,11 +290,11 @@ textarea { min-height: 130px; resize: vertical; }
 
   <div class="card">
     <h3>Новое объявление</h3>
-    <p>Напиши текст, который нужно отправить в семейную беседу VK.</p>
+    <p>Отправка объявления напрямую в семейную беседу VK.</p>
 
     <textarea id="announceText"
       maxlength="3000"
-      placeholder="Текст объявления..."></textarea>
+      placeholder="Напиши объявление..."></textarea>
 
     <input
       id="announcePassword"
@@ -139,36 +304,42 @@ textarea { min-height: 130px; resize: vertical; }
 
     <button class="publish" id="publishButton"
       onclick="publishAnnouncement()">
-      ♛ Опубликовать в беседу
+      ♛ ОПУБЛИКОВАТЬ В БЕСЕДУ
     </button>
 
     <p id="announceStatus" role="status"></p>
-    <small>Объявление будет отправлено в беседу семьи Soprano.</small>
   </div>
-</section>
-
-<section id="admin" class="page">
-  <h2>Администрация</h2>
-  <div class="card">Управление модераторами 9–10 рангов.</div>
 </section>
 
 <section id="vk" class="page">
-  <h2>Подключение ВКонтакте</h2>
+  <h2>Подключение VK</h2>
+
   <div class="card">
     <h3>VK Integration</h3>
     <p>Сообщество VK подключено к серверу SOPRANO CONTROL.</p>
-    <small>Отправка объявлений доступна через раздел «Новости».</small>
+    <small>Соединение с сервером настроено.</small>
   </div>
 </section>
+
 </main>
-</div>
+
+<footer>
+  SOPRANO CONTROL ♛ · ARIZONA RP · SERVER 28
+</footer>
 
 <script>
-function showPage(id) {
+function showPage(id, button) {
   document.querySelectorAll('.page').forEach(
     page => page.classList.remove('active')
   );
+
+  document.querySelectorAll('nav button').forEach(
+    btn => btn.classList.remove('selected')
+  );
+
   document.getElementById(id).classList.add('active');
+
+  if (button) button.classList.add('selected');
 }
 
 async function publishAnnouncement() {
@@ -206,7 +377,7 @@ async function publishAnnouncement() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error || 'Не удалось отправить объявление.');
+      throw new Error(result.error || 'Ошибка отправки.');
     }
 
     status.textContent = '✓ Объявление отправлено в семейную беседу!';
