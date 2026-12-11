@@ -137,7 +137,7 @@ async function removeVkChatUser(chatId, userId) {
 const vkAvatarCache = new Map();
 app.get("/api/avatars", async (req, res) => {
   try {
-    const ids = [...new Set(String(req.query.ids || "").split(",").map(x => x.trim()).filter(x => /^\\d{1,15}$/.test(x)))].slice(0, 100);
+    const ids = [...new Set(String(req.query.ids || "").split(",").map(x => x.trim()).filter(x => /^\d{1,15}$/.test(x)))].slice(0, 100);
     if (!ids.length || !VK_ACCESS_TOKEN) return res.json({ avatars: {}, profiles: {} });
     const now = Date.now();
     const avatars = {};
