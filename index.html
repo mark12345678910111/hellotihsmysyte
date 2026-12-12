@@ -1042,6 +1042,12 @@ function setPlatformModeContent(telegram){
  if(switchButton){switchButton.textContent=telegram?'VK':'TG';switchButton.setAttribute('aria-label',telegram?'Переключиться в режим VK':'Переключиться в режим Telegram');}
  if(platformLink)platformLink.setAttribute('aria-label',telegram?'Открыть настройки Telegram':'Открыть настройки VK');
  if(subtitle)subtitle.textContent=(telegram?'TELEGRAM MODE':'VK MODE')+' · ARIZONA RP · SERVER 28 · FAMILY SOPRANO';
+ const announceDescription=document.querySelector('.announce-platform-description');
+ const publishButton=document.getElementById('publishButton');
+ if(announceDescription)announceDescription.textContent=telegram
+  ?'Объявление будет отправлено напрямую в Telegram-группу семьи. Для публикации нужен отдельный пароль рангов 9–10.'
+  :'Отправка объявления напрямую в семейную беседу VK. Для публикации нужен отдельный пароль рангов 9–10.';
+ if(publishButton)publishButton.textContent=telegram?'♛ ОПУБЛИКОВАТЬ В TELEGRAM':'♛ ОПУБЛИКОВАТЬ В БЕСЕДУ VK';
  localStorage.setItem(PLATFORM_MODE_KEY,telegram?'telegram':'vk');
  const current=sessionStorage.getItem(ACTIVE_PAGE_KEY)||'home';
  if(telegram&&(current==='members'||current==='admin'||current==='access'))showPage('home',document.querySelector('nav .nav-home'));
