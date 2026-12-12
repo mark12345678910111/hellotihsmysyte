@@ -274,9 +274,25 @@ async function handleTelegramGroupMessage(message) {
     return sendTelegramMessage(chatId, "✅ Запрос на привязку Telegram получен! ♛ Владелец сайта должен подтвердить его в разделе заявок.");
   }
 
+  // Привязка доступна и в личке с ботом, и в семейной группе.
+  const link = text.match(/^\\/link(?:\\s+([a-f0-9]{8}))?$/i);
+  if (link) {
+    if (!link[1]) {
+      return sendTelegramMessage(chatId, "♛ Привязка Telegram к SOPRANO CONTROL\\n\\n1. На сайте открой раздел модераторов и создай код привязки.\\n2. Отправь мне: /link КОД\\n\\nКод действует 10 минут. После отправки владелец сайта должен подтвердить запрос.");
+    }
+    const code = link[1].toLowerCase();
+    const requests = await supabaseRequest("moderator_link_codes",
+      "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&used_at=is.null&telegram_id=is.null&select=code");
+    if (!requests.length) return sendTelegramMessage(chatId, "Код не найден, уже использован или срок его действия истёк. Создай новый код на сайте и отправь /link КОД.");
+    await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&telegram_id=is.null&used_at=is.null", {
+      method: "PATCH", body: JSON.stringify({ telegram_id: senderId })
+    });
+    return sendTelegramMessage(chatId, "Запрос на привязку Telegram получен! ♛ Владелец сайта должен подтвердить его в разделе заявок.");
+  }
+
   if (!isFamilyGroup) {
     if (normalized.startsWith("сопранчик") || command === "/mute" || command === "/unmute" || text.toLowerCase().startsWith("привязка ")) {
-      await sendTelegramMessage(chatId, "⛔ Команды семьи работают только в основной Telegram-группе.");
+      await sendTelegramMessage(chatId, "⛔ Команды семьи работают только в основной Telegram-группе. Для привязки используй /link КОД в личке с ботом.");
     }
     return;
   }
