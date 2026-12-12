@@ -13,7 +13,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Content-Type, X-Announce-Password, X-News-Password"
+      "Content-Type, X-Announce-Password, X-News-Password, X-Link-Owner-Password"
     );
     res.setHeader(
       "Access-Control-Allow-Methods",
@@ -31,7 +31,8 @@ const {
   SITE_ANNOUNCE_PASSWORD,
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY,
-  MODERATOR_ADMIN_PASSWORD
+  MODERATOR_ADMIN_PASSWORD,
+  LINK_OWNER_PASSWORD
 } = process.env;
 
 function checkModeratorPassword(req, res, next) {
@@ -45,6 +46,22 @@ function checkModeratorPassword(req, res, next) {
   }
   next();
 }
+
+function checkLinkOwnerPassword(req, res, next) {
+  if (
+    !LINK_OWNER_PASSWORD ||
+    req.headers["x-link-owner-password"] !== LINK_OWNER_PASSWORD
+  ) {
+    return res.status(401).json({
+      error: "Подтверждать привязки может только владелец сайта"
+    });
+  }
+  next();
+}
+
+app.get("/api/admin/verify", checkModeratorPassword, (req, res) => {
+  res.json({ ok: true });
+});
 
 // Универсальный запрос к Supabase
 async function supabaseRequest(table, path = "", options = {}) {
@@ -370,7 +387,7 @@ app.post(
 );
 
 // Список запросов на подтверждение
-app.get("/api/link-requests", checkModeratorPassword, async (req, res) => {
+app.get("/api/link-requests", checkLinkOwnerPassword, async (req, res) => {
   try {
     const requests = await supabaseRequest(
       "moderator_link_codes",
@@ -404,7 +421,7 @@ app.get("/api/link-requests", checkModeratorPassword, async (req, res) => {
 // Подтверждение привязки
 app.post(
   "/api/link-requests/:code/approve",
-  checkModeratorPassword,
+  checkLinkOwnerPassword,
   async (req, res) => {
     try {
       const code = req.params.code;
@@ -477,7 +494,7 @@ app.post(
 // Отклонение запроса
 app.delete(
   "/api/link-requests/:code",
-  checkModeratorPassword,
+  checkLinkOwnerPassword,
   async (req, res) => {
     try {
       await supabaseRequest(
