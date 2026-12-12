@@ -142,7 +142,7 @@ body.mode-transition .logo{opacity:0!important}
 body.mode-transition.mode-reveal .logo{opacity:1!important;transition:opacity 1.15s ease!important}
 #platformSwitch.switch-animate{animation:platformButtonGlow .7s ease}
 @keyframes platformButtonGlow{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9);box-shadow:0 0 22px currentColor}}
-.mode-flight-logo{position:fixed;z-index:10000;display:flex;align-items:center;justify-content:center;margin:0;padding:0;white-space:nowrap;pointer-events:none;transform-origin:center center;font-weight:900;text-align:center;will-change:transform,opacity,font-size,color,text-shadow}
+.mode-flight-logo{position:fixed;z-index:10000;display:flex;align-items:center;justify-content:center;margin:0;padding:0;white-space:nowrap;pointer-events:none;transform-origin:top left;font-weight:900;text-align:center;will-change:transform,opacity,font-size,color,text-shadow}
 @media(prefers-reduced-motion:reduce){body,header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:none!important}body.mode-transition::before{backdrop-filter:none}}
 @media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
 </style>
@@ -1010,13 +1010,11 @@ async function applyPlatformMode(mode,animate=true){
  Object.assign(clone.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',fontFamily:style.fontFamily,fontSize:style.fontSize,letterSpacing:style.letterSpacing,color:style.color,textShadow:style.textShadow});
  document.body.appendChild(clone);
  const baseSize=parseFloat(style.fontSize)||38;
- const targetSize=Math.min(76,Math.max(30,window.innerWidth*.075));
- const targetWidth=Math.min(window.innerWidth-28,Math.max(rect.width,window.innerWidth*.88));
- const sx=targetWidth/Math.max(1,rect.width);
- const dx=(window.innerWidth-rect.width)/2-rect.left;
- const dy=(window.innerHeight-rect.height)/2-rect.top;
- const sy=targetSize/baseSize;
- const centerTransform='translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')';
+ const centerScale=Math.min(2,(window.innerWidth-32)/Math.max(1,rect.width));
+ const targetWidth=rect.width*centerScale;
+ const dx=(window.innerWidth-targetWidth)/2-rect.left;
+ const dy=(window.innerHeight-rect.height*centerScale)/2-rect.top;
+ const centerTransform='translate('+dx+'px,'+dy+'px) scale('+centerScale+')';
  const glowColor=telegram?'#42b9ff':'#d45cff';
  try{
   document.body.classList.add('mode-transition');
