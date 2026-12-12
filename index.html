@@ -132,6 +132,15 @@ body.telegram-mode #announceText,body.telegram-mode #publishButton{display:none!
 
 body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px #42b9ff88}
 
+
+/* Platform mode transition */
+body{transition:background .55s ease,color .45s ease}
+header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:background-color .45s ease,border-color .45s ease,color .45s ease,box-shadow .45s ease,text-shadow .45s ease}
+#platformSwitch.switch-animate{animation:platformSwitchFlip .62s cubic-bezier(.2,.8,.2,1)}
+@keyframes platformSwitchFlip{0%{transform:translateY(-50%) rotateY(0) scale(1)}45%{transform:translateY(-50%) rotateY(180deg) scale(1.18)}100%{transform:translateY(-50%) rotateY(360deg) scale(1)}}
+body.mode-transition::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;background:radial-gradient(circle at 8% 50%,#42b9ff55,transparent 36%),linear-gradient(110deg,transparent 25%,#42b9ff22 50%,transparent 75%);animation:platformModeSweep .68s ease-out both}
+@keyframes platformModeSweep{0%{opacity:0;transform:translateX(-18%)}25%{opacity:1}100%{opacity:0;transform:translateX(18%)}}
+@media(prefers-reduced-motion:reduce){body,header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:none!important}#platformSwitch.switch-animate,body.mode-transition::after{animation:none!important}}
 @media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
 </style>
 </head>
@@ -968,8 +977,14 @@ async function removeMemberMute(vkId){
 const PLATFORM_MODE_KEY='soprano_platform_mode';
 function applyPlatformMode(mode){
  const telegram=mode==='telegram';
- document.body.classList.toggle('telegram-mode',telegram);
  const switchButton=document.getElementById('platformSwitch');
+ document.body.classList.remove('mode-transition');
+ void document.body.offsetWidth;
+ document.body.classList.add('mode-transition');
+ if(switchButton){switchButton.classList.remove('switch-animate');void switchButton.offsetWidth;switchButton.classList.add('switch-animate');}
+ clearTimeout(window.platformModeAnimationTimer);
+ window.platformModeAnimationTimer=setTimeout(()=>{document.body.classList.remove('mode-transition');if(switchButton)switchButton.classList.remove('switch-animate');},700);
+ document.body.classList.toggle('telegram-mode',telegram);
  const subtitle=document.getElementById('platformSubtitle');
  const platformLink=document.querySelector('nav .platform-link');
  if(switchButton){switchButton.textContent=telegram?'VK':'TG';switchButton.setAttribute('aria-label',telegram?'Переключиться в режим VK':'Переключиться в режим Telegram');}
