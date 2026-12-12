@@ -133,24 +133,15 @@ body.telegram-mode #announceText,body.telegram-mode #publishButton{display:none!
 body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px #42b9ff88}
 
 
-/* Platform mode transition */
-body{transition:background .55s ease,color .45s ease}
-header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:background-color .45s ease,border-color .45s ease,color .45s ease,box-shadow .45s ease,text-shadow .45s ease}
-#platformSwitch.switch-animate{animation:platformSwitchFlip .62s cubic-bezier(.2,.8,.2,1)}
-@keyframes platformSwitchFlip{0%{transform:translateY(-50%) rotateY(0) scale(1)}45%{transform:translateY(-50%) rotateY(180deg) scale(1.18)}100%{transform:translateY(-50%) rotateY(360deg) scale(1)}}
-body.mode-transition{--mode-flash:#a020f0}
-body.telegram-mode.mode-transition{--mode-flash:#42b9ff}
-body.mode-transition::after{content:'♛ SOPRANO CONTROL';position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:none;background:transparent;color:var(--mode-flash);font-family:Georgia,serif;font-size:clamp(28px,7vw,76px);font-weight:900;letter-spacing:clamp(2px,1vw,10px);text-align:center;white-space:nowrap;text-shadow:0 0 8px var(--mode-flash),0 0 22px var(--mode-flash),0 0 48px var(--mode-flash);animation:sopranoModeLogo 1.15s cubic-bezier(.2,.8,.2,1) both}
-@keyframes sopranoModeLogo{
- 0%{opacity:0;transform:scale(.12);filter:brightness(.5)}
- 18%{opacity:1;transform:scale(1.12);filter:brightness(2)}
- 30%{opacity:.35;transform:scale(1.02);filter:brightness(.8)}
- 42%{opacity:1;transform:scale(1.04);filter:brightness(2.2)}
- 58%{opacity:.55;transform:scale(1.01);filter:brightness(1)}
- 72%{opacity:1;transform:scale(1);filter:brightness(1.8)}
- 100%{opacity:0;transform:scale(1.45);filter:brightness(1)}
-}
-@media(prefers-reduced-motion:reduce){body,header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:none!important}#platformSwitch.switch-animate,body.mode-transition::after{animation:none!important}}
+/* Cinematic platform transition */
+body{transition:background .7s ease,color .65s ease}
+header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:background-color .65s ease,border-color .65s ease,color .65s ease,box-shadow .65s ease,text-shadow .65s ease,opacity .55s ease}
+body.mode-transition::before{content:'';position:fixed;inset:0;z-index:9997;background:rgba(3,2,8,.84);opacity:1;pointer-events:none;backdrop-filter:blur(3px)}
+body.mode-transition .logo{opacity:0!important}
+#platformSwitch.switch-animate{animation:platformButtonGlow .7s ease}
+@keyframes platformButtonGlow{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9);box-shadow:0 0 22px currentColor}}
+.mode-flight-logo{position:fixed;z-index:10000;display:flex;align-items:center;justify-content:center;margin:0;padding:0;white-space:nowrap;pointer-events:none;transform-origin:center center;font-weight:900;text-align:center;will-change:transform,opacity,font-size,color,text-shadow}
+@media(prefers-reduced-motion:reduce){body,header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:none!important}body.mode-transition::before{backdrop-filter:none}}
 @media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
 </style>
 </head>
@@ -985,18 +976,13 @@ async function removeMemberMute(vkId){
 
 // Переключатель платформы: пока это визуальный тест режима, интеграция Telegram подключается отдельно.
 const PLATFORM_MODE_KEY='soprano_platform_mode';
-function applyPlatformMode(mode){
- const telegram=mode==='telegram';
+let platformModeAnimating=false;
+const waitForAnimation=animation=>animation.finished.catch(()=>{});
+function setPlatformModeContent(telegram){
  const switchButton=document.getElementById('platformSwitch');
- document.body.classList.remove('mode-transition');
- void document.body.offsetWidth;
- document.body.classList.add('mode-transition');
- if(switchButton){switchButton.classList.remove('switch-animate');void switchButton.offsetWidth;switchButton.classList.add('switch-animate');}
- clearTimeout(window.platformModeAnimationTimer);
- window.platformModeAnimationTimer=setTimeout(()=>{document.body.classList.remove('mode-transition');if(switchButton)switchButton.classList.remove('switch-animate');},700);
- document.body.classList.toggle('telegram-mode',telegram);
  const subtitle=document.getElementById('platformSubtitle');
  const platformLink=document.querySelector('nav .platform-link');
+ document.body.classList.toggle('telegram-mode',telegram);
  if(switchButton){switchButton.textContent=telegram?'VK':'TG';switchButton.setAttribute('aria-label',telegram?'Переключиться в режим VK':'Переключиться в режим Telegram');}
  if(platformLink)platformLink.setAttribute('aria-label',telegram?'Открыть настройки Telegram':'Открыть настройки VK');
  if(subtitle)subtitle.textContent=(telegram?'TELEGRAM MODE':'VK MODE')+' · ARIZONA RP · SERVER 28 · FAMILY SOPRANO';
@@ -1004,11 +990,58 @@ function applyPlatformMode(mode){
  const current=sessionStorage.getItem(ACTIVE_PAGE_KEY)||'home';
  if(telegram&&(current==='members'||current==='admin'||current==='access'))showPage('home',document.querySelector('nav .nav-home'));
 }
+async function applyPlatformMode(mode,animate=true){
+ const telegram=mode==='telegram';
+ if(platformModeAnimating||document.body.classList.contains('telegram-mode')===telegram)return;
+ const logo=document.querySelector('header .logo');
+ const switchButton=document.getElementById('platformSwitch');
+ if(!animate||!logo||!logo.animate){
+  setPlatformModeContent(telegram);
+  return;
+ }
+ platformModeAnimating=true;
+ const rect=logo.getBoundingClientRect();
+ const style=getComputedStyle(logo);
+ const clone=logo.cloneNode(true);
+ clone.className='mode-flight-logo';
+ clone.setAttribute('aria-hidden','true');
+ Object.assign(clone.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',fontFamily:style.fontFamily,fontSize:style.fontSize,letterSpacing:style.letterSpacing,color:style.color,textShadow:style.textShadow});
+ document.body.appendChild(clone);
+ const baseSize=parseFloat(style.fontSize)||38;
+ const targetSize=Math.min(76,Math.max(30,window.innerWidth*.075));
+ const targetWidth=Math.min(window.innerWidth-28,Math.max(rect.width,window.innerWidth*.88));
+ const sx=targetWidth/Math.max(1,rect.width);
+ const sy=targetSize/baseSize;
+ const dx=(window.innerWidth-rect.width)/2-rect.left;
+ const dy=(window.innerHeight-rect.height)/2-rect.top;
+ const centerTransform='translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')';
+ const glowColor=telegram?'#42b9ff':'#d45cff';
+ try{
+  document.body.classList.add('mode-transition');
+  if(switchButton){switchButton.classList.remove('switch-animate');void switchButton.offsetWidth;switchButton.classList.add('switch-animate');}
+  const moveIn=clone.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:centerTransform,opacity:1}],{duration:760,easing:'cubic-bezier(.22,.78,.2,1)',fill:'forwards'});
+  await waitForAnimation(moveIn);
+  clone.style.color=glowColor;
+  clone.style.textShadow='0 0 10px '+glowColor+',0 0 28px '+glowColor+',0 0 60px '+glowColor;
+  const flicker=clone.animate([{opacity:1,filter:'brightness(1)'},{opacity:.12,filter:'brightness(.5)',offset:.16},{opacity:1,filter:'brightness(2.4)',offset:.29},{opacity:.28,filter:'brightness(.7)',offset:.43},{opacity:1,filter:'brightness(2.8)',offset:.58},{opacity:.35,filter:'brightness(.8)',offset:.72},{opacity:1,filter:'brightness(1.8)',offset:.86},{opacity:1,filter:'brightness(1)'}],{duration:920,easing:'steps(1,end)'});
+  await waitForAnimation(flicker);
+  setPlatformModeContent(telegram);
+  await new Promise(resolve=>setTimeout(resolve,100));
+  const moveBack=clone.animate([{transform:centerTransform,fontSize:targetSize+'px',opacity:1},{transform:'translate(0,0) scale(1)',fontSize:baseSize+'px',opacity:1}],{duration:820,easing:'cubic-bezier(.2,.72,.25,1)',fill:'forwards'});
+  const reveal=document.body.animate([{opacity:1},{opacity:1}],{duration:820});
+  await Promise.all([waitForAnimation(moveBack),waitForAnimation(reveal)]);
+ }finally{
+  clone.remove();
+  document.body.classList.remove('mode-transition');
+  if(switchButton)switchButton.classList.remove('switch-animate');
+  platformModeAnimating=false;
+ }
+}
 function togglePlatformMode(){
  const next=document.body.classList.contains('telegram-mode')?'vk':'telegram';
- applyPlatformMode(next);
+ applyPlatformMode(next,true);
 }
-applyPlatformMode(localStorage.getItem(PLATFORM_MODE_KEY)==='telegram'?'telegram':'vk');
+applyPlatformMode(localStorage.getItem(PLATFORM_MODE_KEY)==='telegram'?'telegram':'vk',false);
 
 // Восстанавливаем открытую вкладку после обновления страницы.
 restoreActivePage();
