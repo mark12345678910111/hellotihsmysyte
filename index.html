@@ -239,9 +239,8 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 <h2>Новости семьи</h2>
 <div class="card">
 <h3>Новое объявление</h3>
-<p>Отправка объявления напрямую в семейную беседу VK.</p>
+<p>Отправка объявления напрямую в семейную беседу VK. Для публикации сначала подтверди доступ во вкладке «Доступ» — повторно вводить пароль здесь не нужно.</p>
 <textarea id="announceText" maxlength="3000" placeholder="Напиши объявление..."></textarea>
-<input id="announcePassword" type="password" autocomplete="off" placeholder="Пароль модератора">
 <button class="publish" id="publishButton" onclick="publishAnnouncement()">♛ ОПУБЛИКОВАТЬ В БЕСЕДУ</button>
 <p id="announceStatus" role="status"></p>
 </div>
@@ -924,7 +923,7 @@ restoreActivePage();
 // Публикация объявления в VK
 async function publishAnnouncement(){
  const text=document.getElementById('announceText').value.trim();
- const password=document.getElementById('announcePassword').value;
+ const password=adminPassword();
  const status=document.getElementById('announceStatus');
  const button=document.getElementById('publishButton');
 
@@ -934,7 +933,7 @@ async function publishAnnouncement(){
  }
 
  if(!password){
-  status.textContent='Введи пароль модератора.';
+  status.textContent='Сначала подтверди доступ во вкладке «Доступ».';
   return;
  }
 
@@ -957,7 +956,6 @@ async function publishAnnouncement(){
 
   status.textContent='✓ Объявление отправлено в семейную беседу!';
   document.getElementById('announceText').value='';
-  document.getElementById('announcePassword').value='';
 
  }catch(error){
   status.textContent='Ошибка: '+error.message;
