@@ -281,6 +281,20 @@ async function handleTelegramGroupMessage(message) {
   const normalized = text.toLowerCase().replace(/ё/g, "е").trim();
   const command = text.split(/\s+/, 1)[0].split("@")[0].toLowerCase();
 
+  if (message.from.username) {
+    const username = String(message.from.username).replace(/^@/, "");
+    try {
+      await supabaseRequest("family_members", "?telegram_id=eq." + senderId, {
+        method: "PATCH", body: JSON.stringify({ telegram_username: username })
+      });
+      await supabaseRequest("moderators", "?telegram_id=eq." + senderId, {
+        method: "PATCH", body: JSON.stringify({ telegram_username: username })
+      });
+    } catch (error) {
+      console.error("Telegram username sync failed:", error.message);
+    }
+  }
+
   if (command === "/start" || command === "/help" || command === "/chatid" || command === "/id") {
     if (command === "/start") return sendTelegramMessage(chatId, "♛ SOPRANO CONTROL на связи!\nДобро пожаловать в семью Soprano. Напиши /help.");
     if (command === "/chatid") return sendTelegramMessage(chatId, "ID этого чата: " + chatId);
@@ -314,20 +328,6 @@ async function handleTelegramGroupMessage(message) {
     const updated = await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&telegram_id=is.null&used_at=is.null", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ telegram_id: senderId, telegram_username: telegramUsername }) });
     if (!updated || !updated.length) return sendTelegramMessage(chatId, "Этот код уже использован. Создай новый код на сайте.");
     return sendTelegramMessage(chatId, "✅ Запрос на привязку Telegram получен! ♛ Владелец сайта должен подтвердить его в разделе заявок.");
-  }
-
-  if (message.from.username) {
-    const username = String(message.from.username).replace(/^@/, "");
-    try {
-      await supabaseRequest("family_members", "?telegram_id=eq." + senderId, {
-        method: "PATCH", body: JSON.stringify({ telegram_username: username })
-      });
-      await supabaseRequest("moderators", "?telegram_id=eq." + senderId, {
-        method: "PATCH", body: JSON.stringify({ telegram_username: username })
-      });
-    } catch (error) {
-      console.error("Telegram username sync failed:", error.message);
-    }
   }
 
   if (!isFamilyGroup) {
