@@ -449,7 +449,8 @@ const API = 'https://hellotihsmysyte.onrender.com';
 const ADMIN_SESSION_KEY = 'soprano_admin_session_password';
 const MEMBER_SESSION_KEY = 'soprano_member_management_password';
 function adminPassword(){ return sessionStorage.getItem(ADMIN_SESSION_KEY) || ''; }
-function memberPassword(){ return sessionStorage.getItem(MEMBER_SESSION_KEY) || ''; }
+function memberPassword(){ return localStorage.getItem(MEMBER_SESSION_KEY) || sessionStorage.getItem(MEMBER_SESSION_KEY) || ''; }
+function saveMemberPassword(password){ localStorage.setItem(MEMBER_SESSION_KEY,password); sessionStorage.setItem(MEMBER_SESSION_KEY,password); }
 function moderatorPassword(){ return adminPassword(); }
 
 async function unlockAdminAccess(){
