@@ -13,3 +13,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS moderator_link_codes_telegram_id_unique
   ON public.moderator_link_codes (telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS mutes_telegram_id_unique
   ON public.mutes (telegram_id);
+
+-- Telegram usernames for displaying @username and opening public profiles.
+ALTER TABLE public.family_members ADD COLUMN IF NOT EXISTS telegram_username TEXT;
+ALTER TABLE public.moderators ADD COLUMN IF NOT EXISTS telegram_username TEXT;
+ALTER TABLE public.moderator_link_codes ADD COLUMN IF NOT EXISTS telegram_username TEXT;
