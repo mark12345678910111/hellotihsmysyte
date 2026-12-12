@@ -927,7 +927,7 @@ app.post("/vk/callback", async (req, res) => {
               return res.send("ok");
             }
             const targetSpecifier = promotionMatch[1].trim();
-            const mentionMatch = targetSpecifier.match(/^\\[id(\\d+)\\|[^\\]]+\\]$|^@(?:id)?(\\d+)(?:\\s*\\([^)]*\\))?$/i);
+            const mentionMatch = targetSpecifier.match(/^\[id(\d+)\|[^\]]+\]$|^@(?:id)?(\d+)(?:\s*\([^)]*\))?$/i);
             const targetVkId = mentionMatch ? Number(mentionMatch[1] || mentionMatch[2]) : null;
             const newRank = Number(promotionMatch[2]);
             if ((mentionMatch && (!Number.isSafeInteger(targetVkId) || targetVkId <= 0)) || !Number.isInteger(newRank) || newRank < 1 || newRank > 10) {
