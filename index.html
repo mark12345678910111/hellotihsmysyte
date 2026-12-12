@@ -146,6 +146,38 @@ body.mode-transition.mode-reveal .logo{opacity:1!important;transition:opacity 1.
 .mode-flight-logo{position:fixed;z-index:10000;display:flex;align-items:center;justify-content:center;margin:0;padding:0;white-space:nowrap;pointer-events:none;transform-origin:top left;font-weight:900;text-align:center;will-change:transform,opacity,font-size,color,text-shadow}
 @media(prefers-reduced-motion:reduce){body,header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:none!important}body.mode-transition::before{backdrop-filter:none}}
 @media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
+
+/* Telegram mode: replace remaining purple typography and accents with cyan */
+body.telegram-mode{--text:#d9f3ff;--muted:#83b9d4;color:#d9f3ff}
+body.telegram-mode header p,
+body.telegram-mode h2,
+body.telegram-mode .card h3,
+body.telegram-mode .moderation-entry strong,
+body.telegram-mode .moderator-info strong,
+body.telegram-mode .profile-vk-name,
+body.telegram-mode .link-help,
+body.telegram-mode .announce-platform-description,
+body.telegram-mode #announceStatus,
+body.telegram-mode #moderatorStatus,
+body.telegram-mode .sound-panel,
+body.telegram-mode .sound-volume-row{color:#a9e3ff!important}
+body.telegram-mode .logo{color:#d7f2ff!important;text-shadow:0 0 8px #42b9ff,0 0 20px #168bd0,0 0 40px #168bd0!important}
+body.telegram-mode h2{color:#a9e3ff!important;text-shadow:0 0 13px #168bd0!important}
+body.telegram-mode .stat,
+body.telegram-mode .rank{color:#55c7ff!important;text-shadow:0 0 12px #168bd0!important}
+body.telegram-mode .profile-vk-name span,
+body.telegram-mode footer{color:#75abc7!important}
+body.telegram-mode .profile-vk-link:hover{color:#d7f2ff!important;text-shadow:0 0 9px #42b9ff!important}
+body.telegram-mode .member-add-trigger,
+body.telegram-mode .member-tool-trigger,
+body.telegram-mode .moderation-modal-close,
+body.telegram-mode .modal-close,
+body.telegram-mode .actions button,
+body.telegram-mode .sound-toggle,
+body.telegram-mode .sound-power{color:#b8e7ff!important;border-color:#287eaa!important}
+body.telegram-mode .profile-avatar-placeholder{color:#b8e7ff!important;border-color:#287eaa!important}
+body.telegram-mode .sound-toggle .sound-state{background:#168bd0!important}
+body.telegram-mode #platformSwitch{color:#d7f2ff!important}
 </style>
 </head>
 <body>
