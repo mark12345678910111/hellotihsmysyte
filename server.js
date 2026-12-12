@@ -32,7 +32,9 @@ const {
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY,
   MODERATOR_ADMIN_PASSWORD,
-  LINK_OWNER_PASSWORD
+  LINK_OWNER_PASSWORD,
+  TELEGRAM_BOT_TOKEN,
+  TELEGRAM_WEBHOOK_SECRET
 } = process.env;
 
 function checkModeratorPassword(req, res, next) {
@@ -194,6 +196,77 @@ app.get("/api/avatars", async (req, res) => {
     res.status(502).json({ error: "Не удалось загрузить данные профилей VK" });
   }
 });
+
+// Telegram Bot API
+async function sendTelegramMessage(chatId, text, options = {}) {
+  if (!TELEGRAM_BOT_TOKEN) throw new Error("Telegram bot token is not configured");
+  const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text, ...options })
+  });
+  const result = await response.json();
+  if (!result.ok) throw new Error(result.description || "Telegram sendMessage failed");
+  return result;
+}
+
+app.post("/telegram/webhook", async (req, res) => {
+  if (
+    !TELEGRAM_WEBHOOK_SECRET ||
+    req.headers["x-telegram-bot-api-secret-token"] !== TELEGRAM_WEBHOOK_SECRET
+  ) {
+    return res.sendStatus(401);
+  }
+
+  res.sendStatus(200);
+  try {
+    const message = req.body && (req.body.message || req.body.edited_message);
+    if (!message || !message.chat || !message.text) return;
+
+    const chatId = message.chat.id;
+    const text = message.text.trim();
+    const command = text.split(/\\s+/, 1)[0].split("@")[0].toLowerCase();
+
+    if (command === "/start") {
+      await sendTelegramMessage(chatId,
+        "♛ SOPRANO CONTROL на связи!\\n\\nДобро пожаловать в Telegram семьи Soprano.\\nНапиши /help, чтобы увидеть доступные команды."
+      );
+    } else if (command === "/help") {
+      await sendTelegramMessage(chatId,
+        "♛ SOPRANO CONTROL — команды\\n\\n/start — запуск бота\\n/help — помощь\\n/chatid — узнать ID этого чата\\n/id — узнать свой Telegram ID"
+      );
+    } else if (command === "/chatid") {
+      await sendTelegramMessage(chatId, "ID этого чата: " + chatId);
+    } else if (command === "/id") {
+      await sendTelegramMessage(chatId, "Твой Telegram ID: " + message.from.id);
+    }
+  } catch (error) {
+    console.error("Telegram webhook error:", error);
+  }
+});
+
+async function configureTelegramWebhook() {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_WEBHOOK_SECRET) {
+    console.log("Telegram webhook not configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET");
+    return;
+  }
+  try {
+    const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/setWebhook", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: "https://hellotihsmysyte.onrender.com/telegram/webhook",
+        secret_token: TELEGRAM_WEBHOOK_SECRET,
+        allowed_updates: ["message"]
+      })
+    });
+    const result = await response.json();
+    if (!result.ok) throw new Error(result.description || "setWebhook failed");
+    console.log("Telegram webhook configured:", result.description || "ok");
+  } catch (error) {
+    console.error("Telegram webhook setup error:", error.message);
+  }
+}
 
 // Проверка сервера
 app.get("/api/status", (req, res) => {
@@ -1064,4 +1137,5 @@ const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
   console.log(`SOPRANO CONTROL запущен на порту ${PORT}`);
+  configureTelegramWebhook();
 });
