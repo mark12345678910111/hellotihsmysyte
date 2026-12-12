@@ -128,7 +128,7 @@ body.telegram-mode .sound-toggle{color:#b8e7ff}
 body.telegram-mode .sound-toggle .sound-state{background:#168bd0}
 body.telegram-mode #platformSwitch{border-color:#42b9ff;color:#b8e7ff;box-shadow:0 0 12px #168bd055}body.telegram-mode .announce-platform-description{font-size:0}
 body.telegram-mode .announce-platform-description::after{content:'Публикация объявлений в Telegram станет доступна после подключения Telegram-бота.';font-size:14px}
-body.telegram-mode #announceText,body.telegram-mode #publishButton{display:none!important}
+body.telegram-mode #announcePassword,body.telegram-mode #announceText,body.telegram-mode #publishButton{display:none!important}
 
 body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px #42b9ff88}
 
@@ -331,7 +331,7 @@ body.telegram-mode #platformSwitch{color:#d7f2ff!important}
 <div class="card">
 <h3>Новое объявление</h3>
 <p class="announce-platform-description">Отправка объявления напрямую в семейную беседу VK. Для публикации сначала подтверди доступ во вкладке «Доступ» — повторно вводить пароль здесь не нужно.</p>
-<textarea id="announceText" maxlength="3000" placeholder="Напиши объявление..."></textarea>
+<input id="announcePassword" type="password" autocomplete="current-password" placeholder="Пароль публикации (только ранги 9–10)"><textarea id="announceText" maxlength="3000" placeholder="Напиши объявление..."></textarea>
 <button class="publish" id="publishButton" onclick="publishAnnouncement()">♛ ОПУБЛИКОВАТЬ В БЕСЕДУ</button>
 <p id="announceStatus" role="status"></p>
 </div>
@@ -1088,45 +1088,30 @@ restoreActivePage();
 // Публикация объявления в VK
 async function publishAnnouncement(){
  const text=document.getElementById('announceText').value.trim();
- const password=adminPassword();
+ const newsPassword=document.getElementById('announcePassword').value;
  const status=document.getElementById('announceStatus');
  const button=document.getElementById('publishButton');
 
- if(!text){
-  status.textContent='Напиши текст объявления.';
-  return;
- }
-
- if(!password){
-  status.textContent='Сначала подтверди доступ во вкладке «Доступ».';
-  return;
- }
+ if(!text){status.textContent='Напиши текст объявления.';return;}
+ if(!newsPassword){status.textContent='Введи пароль публикации, доступный только рангам 9–10.';return;}
 
  button.disabled=true;
- status.textContent='Отправляем объявление...';
+ status.textContent='Проверяем права и отправляем объявление...';
 
  try{
   const response=await fetch(API+'/api/announce',{
    method:'POST',
-   headers:{
-    'Content-Type':'application/json',
-    'X-Announce-Password':password
-   },
+   headers:{'Content-Type':'application/json','X-News-Password':newsPassword},
    body:JSON.stringify({message:text})
   });
-
   const result=await response.json();
-
   if(!response.ok)throw new Error(result.error||'Ошибка отправки.');
-
   status.textContent='✓ Объявление отправлено в семейную беседу!';
   document.getElementById('announceText').value='';
-
+  document.getElementById('announcePassword').value='';
  }catch(error){
   status.textContent='Ошибка: '+error.message;
- }finally{
-  button.disabled=false;
- }
+ }finally{button.disabled=false;}
 }
 </script>
 </body>
