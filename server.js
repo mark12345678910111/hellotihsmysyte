@@ -908,7 +908,58 @@ app.post("/vk/callback", async (req, res) => {
         const sopranchikMatch = normalizedText.match(/^сопранчик(?:[!,.?;:]?)(?:\s+(.*))?$/i);
         if (sopranchikMatch) {
           const request = (sopranchikMatch[1] || "").trim().replace(/[!?.,]+$/g, "").toLowerCase();
-          if (request === "устав") {
+          const promotionMatch = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(?:\[id(\d+)\|[^\]]+\]|@(?:id)?(\d+)(?:\s*\([^)]*\))?)\s+(\d{1,2})\s*$/i);
+          if (request.startsWith("повысить")) {
+            if (!promotionMatch) {
+              await sendVkMessage(peerId, "♛ Формат команды: сопранчик повысить @упоминание 5\nУкажи участника через @ и конкретный новый ранг от 1 до 10.");
+              return res.send("ok");
+            }
+            const callerModerators = await supabaseRequest(
+              "moderators",
+              "?vk_id=eq." + senderId + "&select=id"
+            );
+            if (!callerModerators.length) {
+              await sendVkMessage(peerId, "⛔ Повышать ранг могут только привязанные модераторы.");
+              return res.send("ok");
+            }
+            const targetVkId = Number(promotionMatch[1] || promotionMatch[2]);
+            const newRank = Number(promotionMatch[3]);
+            if (!Number.isSafeInteger(targetVkId) || targetVkId <= 0 || !Number.isInteger(newRank) || newRank < 1 || newRank > 10) {
+              await sendVkMessage(peerId, "⛔ Проверь @упоминание и укажи ранг от 1 до 10.");
+              return res.send("ok");
+            }
+            const targets = await supabaseRequest(
+              "family_members",
+              "?vk_id=eq." + targetVkId + "&select=id,nickname,rank,vk_id"
+            );
+            if (!targets.length) {
+              await sendVkMessage(peerId, "⛔ Этот человек не найден в составе семьи на сайте. Сначала добавь его в состав и укажи VK ID.");
+              return res.send("ok");
+            }
+            if (targets.length > 1) {
+              await sendVkMessage(peerId, "⛔ Для этого VK ID найдено несколько записей. Проверь состав семьи на сайте.");
+              return res.send("ok");
+            }
+            const target = targets[0];
+            if (newRank <= Number(target.rank)) {
+              await sendVkMessage(peerId, "⛔ Новый ранг должен быть выше текущего. Сейчас у участника ранг " + target.rank + ".");
+              return res.send("ok");
+            }
+            await supabaseRequest(
+              "family_members",
+              "?id=eq." + target.id,
+              {
+                method: "PATCH",
+                headers: { Prefer: "return=representation" },
+                body: JSON.stringify({ rank: newRank })
+              }
+            );
+            await sendVkMessage(
+              peerId,
+              "♛ [id" + targetVkId + "|" + target.nickname + "] повышен с " + target.rank + " на " + newRank + " ранг!\n✓ Ранг на сайте SOPRANO CONTROL обновлён."
+            );
+            return res.send("ok");
+          } else if (request === "устав") {
             await sendVkMessage(message.peer_id, "🕴 ДОБРО ПОЖАЛОВАТЬ В SOPRANO MAFIA! 🕴\n\nТы оказался здесь не случайно. Семья Soprano — это не просто объединение игроков, а единое сообщество, в основе которого лежат уважение, верность, честность и взаимовыручка.\n\nЗдесь ценят не громкие слова, а поступки. Каждый участник — часть семьи, а значит, от его поведения зависит репутация всех нас.\n\n🥃 НАШИ ПРИНЦИПЫ\n🕴 Относись к каждому члену семьи с уважением — мы одна команда.\n🕴 Держи слово и отвечай за свои поступки.\n🕴 Не опускайся до дешёвых провокаций и бессмысленных конфликтов.\n🕴 Не используй имя семьи для решения личных разногласий.\n🕴 Не втягивай семью в чужие разборки и не оскорбляй близких других участников.\n🕴 Поддерживай братьев и сестёр, когда им нужна помощь.\n🕴 Вноси свой вклад в развитие семьи и укрепление её авторитета.\n\n⚠️ ПРАВИЛА СЕМЬИ\n✔️ Каждый участник обязан соблюдать установленные правила и требования.\n✔️ Объявления о покупке и продаже разрешены не чаще одного раза в 20 минут. Копии игровых рекламных сообщений (например, /vr продам...) запрещены.\n❌ Флуд, спам и реклама без разрешения запрещены.\n❌ Оскорбления и провокации недопустимы.\n❌ Злоупотребление ненормативной лексикой запрещено. Первое нарушение — предупреждение, три предупреждения — исключение из семьи.\n\n💎 ЧТО МЫ ПРЕДЛАГАЕМ\n🔵 Все семейные улучшения приобретены: x2 к заработку, увеличенный депозит и ускоренная оплата налогов.\n🔵 Семейное поместье — особняк №1533 в Las Venturas. Квесты, обмен семейных талонов и монет доступны возле поместья.\n🔵 Автопарк из редких и топовых лимитированных автомобилей.\n🔵 Много бизнесов со скидками: закусочные, магазины 24/7, АЗС, Ammu-Nation и другие. Полный список — на сайте семьи.\n🔵 Возможность вступить в семейную организацию La Cosa Nostra по желанию.\n🔵 Поддержка, помощь и общение в VK, Discord и Telegram.\n\n🤝 ЧТО МЫ ЖДЁМ ОТ ТЕБЯ\n🔴 Адекватности и уважительного отношения к окружающим.\n🔴 Соблюдения семейных правил и обязанностей.\n🔴 Активной игры и участия в жизни семьи.\n🔴 Ответственности за свои слова и действия.\n🔴 Желания развиваться вместе с Soprano.\n\n🖥 НАШИ РЕСУРСЫ\n🌐 Сайт семьи: https://mark12345678910111.github.io/hellotihsmysyte/\n💬 Сообщество VK: https://vk.ru/club244136566\n\nSOPRANO MAFIA — одна семья, единые принципы, общая репутация.\nСемья начинается с доверия. Её сила — в каждом из нас. 🕴");
           } else if (request === "состав") {
             const members = await supabaseRequest(
@@ -953,6 +1004,10 @@ app.post("/vk/callback", async (req, res) => {
               "🔊 СНЯТИЕ МУТА\n" +
               "/unmute *ник или айди*\n" +
               "Снять мут с участника.\n\n" +
+              "━━━━━━━━━━━━━━━━━━\n" +
+              "♛ ПОВЫШЕНИЕ РАНГА\n" +
+              "сопранчик повысить @упоминание 5\n" +
+              "Повысить участника до указанного ранга (от 1 до 10).\n\n" +
               "━━━━━━━━━━━━━━━━━━\n" +
               "⏱ ФОРМАТ ВРЕМЕНИ\n" +
               "m — минуты, h — часы.\n" +
