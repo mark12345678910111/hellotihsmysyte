@@ -136,7 +136,8 @@ body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px 
 /* Cinematic platform transition */
 body{transition:background .7s ease,color .65s ease}
 header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:background-color .65s ease,border-color .65s ease,color .65s ease,box-shadow .65s ease,text-shadow .65s ease,opacity .55s ease}
-body.mode-transition::before{content:'';position:fixed;inset:0;z-index:9997;background:rgba(3,2,8,.84);opacity:1;pointer-events:none;backdrop-filter:blur(3px);transition:opacity .72s ease,backdrop-filter .72s ease}
+body.mode-transition::before{content:'';position:fixed;inset:0;z-index:9997;background:rgba(3,2,8,.84);opacity:0;pointer-events:none;backdrop-filter:blur(0);transition:opacity .72s ease,backdrop-filter .72s ease}
+body.mode-transition.mode-dim::before{opacity:1;backdrop-filter:blur(3px)}
 body.mode-transition.mode-reveal::before{opacity:0;backdrop-filter:blur(0)}
 body.mode-transition .logo{opacity:0!important}
 body.mode-transition.mode-reveal .logo{opacity:1!important;transition:opacity 1.15s ease!important}
@@ -1019,6 +1020,7 @@ async function applyPlatformMode(mode,animate=true){
  try{
   document.body.classList.add('mode-transition');
   if(switchButton){switchButton.classList.remove('switch-animate');void switchButton.offsetWidth;switchButton.classList.add('switch-animate');}
+  document.body.classList.add('mode-dim');
   const moveIn=clone.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:centerTransform,opacity:1}],{duration:760,easing:'cubic-bezier(.22,.78,.2,1)',fill:'forwards'});
   await waitForAnimation(moveIn);
   clone.style.color=glowColor;
@@ -1037,7 +1039,7 @@ async function applyPlatformMode(mode,animate=true){
   clone.remove();
  }finally{
   clone.remove();
-  document.body.classList.remove('mode-reveal','mode-transition');
+  document.body.classList.remove('mode-reveal','mode-dim','mode-transition');
   if(switchButton)switchButton.classList.remove('switch-animate');
   platformModeAnimating=false;
  }
