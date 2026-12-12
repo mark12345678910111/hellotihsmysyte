@@ -606,6 +606,7 @@ function cancelMemberEdit(){
  document.getElementById('memberNickname').value='';
  document.getElementById('memberRank').value='1';
  document.getElementById('memberVkId').value='';
+ document.getElementById('memberTelegramId').value='';
  document.getElementById('memberEditorTitle').textContent='Добавить участника';
  document.getElementById('saveMemberButton').textContent='＋ ДОБАВИТЬ УЧАСТНИКА';
  document.getElementById('cancelMemberButton').style.display='none';
@@ -680,7 +681,7 @@ const OWNER_LINK_SESSION_KEY = 'soprano_link_owner_password';
 async function ownerLinkRequest(path,options={}){
  let password=sessionStorage.getItem(OWNER_LINK_SESSION_KEY)||'';
  if(!password){
-  password=prompt('Личный пароль владельца сайта для управления привязками VK:');
+  password=prompt('Личный пароль владельца сайта для управления привязками VK и Telegram:');
   if(!password)throw new Error('Подтверждение доступно только владельцу сайта.');
   sessionStorage.setItem(OWNER_LINK_SESSION_KEY,password);
  }
@@ -980,7 +981,7 @@ async function approveLink(code){
    {method:'POST'}
   );
 
-  alert('✓ VK ID успешно привязан!');
+  alert('✓ ID платформы успешно привязан!');
 
   await loadLinkRequests();
   await refreshModerators();
