@@ -113,6 +113,22 @@ body.telegram-mode nav button:hover,body.telegram-mode nav button.selected{backg
 body.telegram-mode .card{border-color:#286b91}
 body.telegram-mode .card:hover{border-color:#42b9ff;box-shadow:0 0 22px #168bd055}
 body.telegram-mode .member-add-trigger,body.telegram-mode .member-tool-trigger{border-color:#287eaa;color:#b8e7ff}
+body.telegram-mode{--purple:#168bd0;--neon:#42b9ff}
+body.telegram-mode .vk-only,body.telegram-mode .access-only{display:none!important}
+body.telegram-mode nav{border-bottom-color:#1679ad;box-shadow:0 3px 18px #168bd033}
+body.telegram-mode nav button{border-color:#286b91;color:#b8e7ff}
+body.telegram-mode nav button:hover,body.telegram-mode nav button.selected{background:#126b9c;border-color:#79d3ff;box-shadow:0 0 10px #168bd0,0 0 25px #168bd088}
+body.telegram-mode footer{border-top-color:#1679ad;color:#83c9ed}
+body.telegram-mode .card,body.telegram-mode input,body.telegram-mode textarea,body.telegram-mode select,body.telegram-mode .member-add-trigger,body.telegram-mode .member-tool-trigger,body.telegram-mode .moderation-modal-close,body.telegram-mode .modal-close,body.telegram-mode .actions button{border-color:#286b91}
+body.telegram-mode .card:hover,body.telegram-mode input:focus,body.telegram-mode textarea:focus,body.telegram-mode select:focus{border-color:#42b9ff;box-shadow:0 0 16px #168bd055}
+body.telegram-mode .publish{border-color:#9bdfff;background:linear-gradient(90deg,#126b9c,#168bd0);box-shadow:0 0 15px #168bd055}
+body.telegram-mode .publish:hover{box-shadow:0 0 25px #42b9ff88}
+body.telegram-mode .sound-toggle,body.telegram-mode .sound-panel,body.telegram-mode .sound-power{border-color:#286b91;box-shadow:0 0 16px #168bd044}
+body.telegram-mode .sound-toggle{color:#b8e7ff}
+body.telegram-mode .sound-toggle .sound-state{background:#168bd0}
+body.telegram-mode #platformSwitch{border-color:#42b9ff;color:#b8e7ff;box-shadow:0 0 12px #168bd055}
+body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px #42b9ff88}
+
 @media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
 </style>
 </head>
@@ -140,7 +156,7 @@ body.telegram-mode .member-add-trigger,body.telegram-mode .member-tool-trigger{b
 <button class="selected nav-home" onclick="showPage('home',this)">⌂ Главная</button>
 <button class="nav-right vk-only" onclick="showPage('admin',this)">♜ Модераторы</button>
 <button class="nav-right platform-link" onclick="showPage('vk',this)">◈ VK</button>
-<button class="nav-access" onclick="showPage('access',this)">🔐 Доступ</button>
+<button class="nav-access access-only" onclick="showPage('access',this)">🔐 Доступ</button>
 </nav>
 
 <main>
@@ -164,7 +180,7 @@ body.telegram-mode .member-add-trigger,body.telegram-mode .member-tool-trigger{b
 <p>Единая система управления семьёй.</p>
 <small>Arizona RP · Сервер 28</small>
 </div>
-<div class="card" role="button" tabindex="0" onclick="openFamilyMembers()" onkeydown="if(event.key==='Enter'||event.key===' ')openFamilyMembers()" style="cursor:pointer">
+<div class="card vk-only" role="button" tabindex="0" onclick="openFamilyMembers()" onkeydown="if(event.key==='Enter'||event.key===' ')openFamilyMembers()" style="cursor:pointer">
 <h3>Состав семьи</h3>
 <div class="stat">♟</div>
 <small>Нажми, чтобы открыть список участников</small>
@@ -274,13 +290,13 @@ body.telegram-mode .member-add-trigger,body.telegram-mode .member-tool-trigger{b
 </section>
 
 <section id="vk" class="page">
-<h2>Подключение VK</h2>
+<h2 class="platform-page-title">Подключение VK</h2>
 <div class="card">
-<h3>VK Integration</h3>
-<p>Сообщество VK подключено к серверу SOPRANO CONTROL.</p>
-<small>Соединение с сервером настроено.</small>
+<h3 class="platform-card-title">VK Integration</h3>
+<p class="platform-card-description">Сообщество VK подключено к серверу SOPRANO CONTROL.</p>
+<small class="platform-card-status">Соединение с сервером настроено.</small>
 </div>
-<div class="card">
+<div class="card platform-instructions vk-only">
 <h3>Как привязать VK ID?</h3>
 <p class="link-help">
 1. Администратор создаёт код в разделе «Модераторы».<br>
