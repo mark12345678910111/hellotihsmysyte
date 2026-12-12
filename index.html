@@ -58,6 +58,9 @@ textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px
 .moderator-info strong{color:#e4b5ff;font-size:16px}
 .profile-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;border:2px solid #a94bd8;box-shadow:0 0 12px #a020f066;background:#170c24}
 .profile-avatar-placeholder{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #7132a0;background:#170c24;color:#c99be8;font-size:20px}
+.profile-telegram-link{display:inline-block;color:inherit;text-decoration:none;cursor:pointer;transition:.2s}
+.profile-telegram-link:hover{color:#d7f2ff;text-shadow:0 0 10px #42b9ff}
+.profile-telegram-link:focus-visible{outline:2px solid #42b9ff;outline-offset:3px;border-radius:4px}
 .profile-vk-name{font-size:13px;color:#c8a9df;max-width:145px;overflow-wrap:anywhere;line-height:1.35}
 .profile-vk-name span{display:block;color:#8f78a3;font-size:11px;margin-bottom:3px}
 .profile-vk-link{display:block;color:inherit;text-decoration:none;cursor:pointer;transition:.2s}
@@ -476,6 +479,12 @@ async function loadVkAvatars(ids){
   }
  }catch(error){console.warn('Не удалось загрузить аватарки VK:',error);}
 }
+function createTelegramProfileAvatar(telegramId,nickname){
+ const img=document.createElement('img');
+ img.className='profile-avatar';img.src=API+'/api/telegram-avatars/'+encodeURIComponent(telegramId);img.alt='Аватар Telegram '+nickname;img.loading='lazy';
+ img.onerror=()=>{const placeholder=document.createElement('div');placeholder.className='profile-avatar-placeholder';placeholder.textContent='✈';img.replaceWith(placeholder);};
+ return img;
+}
 function createProfileAvatar(vkId,nickname){
  const url=vkId?vkAvatarUrls[String(vkId)]: '';
  if(url){
@@ -524,11 +533,16 @@ function renderMembers(){
  filtered.forEach(m=>{
   const item=document.createElement('div');item.className='moderator-item member-profile';
   const info=document.createElement('div');info.className='moderator-info';
-  const name=document.createElement('strong');name.textContent=m.nickname;
+  const name=document.createElement(telegramMode&&m.telegram_id?'a':'strong');
+  name.textContent=m.nickname;
   const rank=document.createElement('div');rank.className='rank';rank.textContent='Ранг '+m.rank;
   const platformId=telegramMode?m.telegram_id:m.vk_id;
   const idLine=document.createElement('div');idLine.className='muted';
   idLine.textContent=telegramMode?(m.telegram_id?'Telegram ID: '+m.telegram_id:'Telegram ID не указан'):(m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан');
+  if(telegramMode&&m.telegram_id){
+   name.href='tg://user?id='+encodeURIComponent(m.telegram_id);name.className='profile-telegram-link';name.title='Открыть профиль Telegram';
+   const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href=name.href;avatarLink.title='Открыть профиль Telegram';avatarLink.append(createTelegramProfileAvatar(m.telegram_id,m.nickname));item.append(avatarLink);
+  }
   info.append(name,rank,idLine);
   if(!telegramMode&&m.vk_id){
    const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);
@@ -536,7 +550,8 @@ function renderMembers(){
    const vkCaption=document.createElement('span');vkCaption.textContent='ВКонтакте';
    const vkName=document.createElement('strong');vkName.textContent=vkProfileNames[String(m.vk_id)]?.name||'Имя не указано';
    vkLabel.append(vkCaption,vkName);const vkLink=document.createElement('a');vkLink.className='profile-vk-link';vkLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);vkLink.target='_blank';vkLink.rel='noopener noreferrer';vkLink.append(vkLabel);item.append(vkLink);
-  } else item.append(createProfileAvatar(null,m.nickname));
+  } else if(!telegramMode) item.append(createProfileAvatar(null,m.nickname));
+  else if(!m.telegram_id) item.append(createProfileAvatar(null,m.nickname));
   const activeMute=platformId?familyMutes.find(x=>String(telegramMode?x.telegram_id:x.vk_id)===String(platformId)):null;
   if(activeMute){
    const muted=document.createElement('div');muted.className='rank';muted.textContent='🔇 ЗАМЬЮЧЕН ДО '+new Date(activeMute.expires_at).toLocaleString('ru-RU');info.append(muted);
@@ -750,14 +765,15 @@ function renderModerators(){
   const info=document.createElement('div');
   info.className='moderator-info';
 
-  const name=document.createElement('strong');
+  const telegramMode=document.body.classList.contains('telegram-mode');
+  const name=document.createElement(telegramMode&&m.telegram_id?'a':'strong');
   name.textContent=m.nickname;
+  if(telegramMode&&m.telegram_id){name.href='tg://user?id='+encodeURIComponent(m.telegram_id);name.className='profile-telegram-link';name.title='Открыть профиль Telegram';}
 
   const rank=document.createElement('div');
   rank.className='rank';
   rank.textContent=m.rank+' ранг';
 
-  const telegramMode=document.body.classList.contains('telegram-mode');
   const vk=document.createElement('div');
   vk.className='muted';
   vk.textContent=telegramMode
@@ -765,8 +781,10 @@ function renderModerators(){
    :(m.vk_id?'VK ID: '+m.vk_id:'VK ID пока не привязан');
 
   info.append(name,rank,vk);
-  if(m.vk_id){const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.title='Открыть профиль VK';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);}else{item.append(createProfileAvatar(m.vk_id,m.nickname));}
-  if(m.vk_id){
+  if(telegramMode&&m.telegram_id){const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='tg://user?id='+encodeURIComponent(m.telegram_id);avatarLink.title='Открыть профиль Telegram';avatarLink.append(createTelegramProfileAvatar(m.telegram_id,m.nickname));item.append(avatarLink);}
+  else if(!telegramMode&&m.vk_id){const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.title='Открыть профиль VK';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);}
+  else item.append(createProfileAvatar(null,m.nickname));
+  if(!telegramMode&&m.vk_id){
    const vkLabel=document.createElement('div');vkLabel.className='profile-vk-name';
    const vkCaption=document.createElement('span');vkCaption.textContent='ВКонтакте';
    const vkName=document.createElement('strong');vkName.textContent=vkProfileNames[String(m.vk_id)]?.name||'Имя не указано';
