@@ -536,7 +536,7 @@ async function unlockMemberManagement(){
  }
  const response=await fetch(API+'/api/member-management/verify',{headers:{'X-Member-Management-Password':password}});
  const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
- if(!response.ok){sessionStorage.removeItem(MEMBER_SESSION_KEY);throw new Error(result.error||'Неверный пароль модератора');}
+ if(!response.ok){sessionStorage.removeItem(MEMBER_SESSION_KEY);localStorage.removeItem(MEMBER_SESSION_KEY);throw new Error(result.error||'Неверный пароль модератора');}
  sessionStorage.setItem(MEMBER_SESSION_KEY,password);
  return true;
 }
