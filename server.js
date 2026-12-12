@@ -910,6 +910,10 @@ app.post("/vk/callback", async (req, res) => {
           const request = (sopranchikMatch[1] || "").trim().replace(/[!?.,]+$/g, "").toLowerCase();
           const promotionMatch = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(?:\[id(\d+)\|[^\]]+\]|@(?:id)?(\d+)(?:\s*\([^)]*\))?)\s+(\d{1,2})\s*$/i);
           if (request.startsWith("повысить")) {
+            if (peerId !== 2000000001) {
+              await sendVkMessage(peerId, "⛔ Команда повышения доступна только в семейной беседе.");
+              return res.send("ok");
+            }
             if (!promotionMatch) {
               await sendVkMessage(peerId, "♛ Формат команды: сопранчик повысить @упоминание 5\nУкажи участника через @ и конкретный новый ранг от 1 до 10.");
               return res.send("ok");
