@@ -310,9 +310,24 @@ async function handleTelegramGroupMessage(message) {
     const code = linkParts[1].toLowerCase();
     const requests = await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&used_at=is.null&telegram_id=is.null&select=code");
     if (!requests.length) return sendTelegramMessage(chatId, "Код не найден, истёк или уже использован. Создай новый код на сайте.");
-    const updated = await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&telegram_id=is.null&used_at=is.null", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ telegram_id: senderId }) });
+    const telegramUsername = message.from.username ? String(message.from.username).replace(/^@/, "") : null;
+    const updated = await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&telegram_id=is.null&used_at=is.null", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ telegram_id: senderId, telegram_username: telegramUsername }) });
     if (!updated || !updated.length) return sendTelegramMessage(chatId, "Этот код уже использован. Создай новый код на сайте.");
     return sendTelegramMessage(chatId, "✅ Запрос на привязку Telegram получен! ♛ Владелец сайта должен подтвердить его в разделе заявок.");
+  }
+
+  if (message.from.username) {
+    const username = String(message.from.username).replace(/^@/, "");
+    try {
+      await supabaseRequest("family_members", "?telegram_id=eq." + senderId, {
+        method: "PATCH", body: JSON.stringify({ telegram_username: username })
+      });
+      await supabaseRequest("moderators", "?telegram_id=eq." + senderId, {
+        method: "PATCH", body: JSON.stringify({ telegram_username: username })
+      });
+    } catch (error) {
+      console.error("Telegram username sync failed:", error.message);
+    }
   }
 
   if (!isFamilyGroup) {
@@ -724,8 +739,10 @@ app.post(
       if (existing.length) {
         return res.status(409).json({ error: platformField === "telegram_id" ? "Этот Telegram ID уже привязан к другому модератору" : "Этот VK ID уже привязан к другому модератору" });
       }
+      const linkedFields = { [platformField]: platformId };
+      if (platformField === "telegram_id" && request.telegram_username) linkedFields.telegram_username = request.telegram_username;
       await supabaseRequest("moderators", `?id=eq.${request.moderator_id}`, {
-        method: "PATCH", body: JSON.stringify({ [platformField]: platformId })
+        method: "PATCH", body: JSON.stringify(linkedFields)
       });
 
       await supabaseRequest(
