@@ -1106,12 +1106,13 @@ applyPlatformMode(localStorage.getItem(PLATFORM_MODE_KEY)==='telegram'?'telegram
 // Восстанавливаем открытую вкладку после обновления страницы.
 restoreActivePage();
 
-// Публикация объявления в VK
+// Публикация объявления в выбранную платформу
 async function publishAnnouncement(){
  const text=document.getElementById('announceText').value.trim();
  const newsPassword=document.getElementById('announcePassword').value;
  const status=document.getElementById('announceStatus');
  const button=document.getElementById('publishButton');
+ const platform=document.body.classList.contains('telegram-mode')?'telegram':'vk';
 
  if(!text){status.textContent='Напиши текст объявления.';return;}
  if(!newsPassword){status.textContent='Введи пароль публикации, доступный только рангам 9–10.';return;}
@@ -1123,11 +1124,11 @@ async function publishAnnouncement(){
   const response=await fetch(API+'/api/announce',{
    method:'POST',
    headers:{'Content-Type':'application/json','X-News-Password':newsPassword},
-   body:JSON.stringify({message:text})
+   body:JSON.stringify({message:text,platform})
   });
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||'Ошибка отправки.');
-  status.textContent='✓ Объявление отправлено в семейную беседу!';
+  status.textContent=platform==='telegram'?'✓ Объявление отправлено в Telegram-группу семьи!':'✓ Объявление отправлено в семейную беседу VK!';
   document.getElementById('announceText').value='';
   document.getElementById('announcePassword').value='';
  }catch(error){
