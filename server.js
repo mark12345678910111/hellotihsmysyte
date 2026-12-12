@@ -240,7 +240,7 @@ async function sendTelegramChunks(chatId, text) {
 async function handleTelegramGroupMessage(message) {
   if (!message || !message.chat || !message.from || message.from.is_bot || !message.text) return;
   const chatId = message.chat.id;
-  const text = message.text.trim().replace(/^\/(mute|unmute|start|help|id|chatid)@[A-Za-z0-9_]+/i, "/$1");
+  const text = message.text.trim().replace(/^\/(mute|unmute|start|help|id|chatid|link)@[A-Za-z0-9_]+/i, "/$1");
   const senderId = Number(message.from.id);
   const isFamilyGroup = TELEGRAM_CHAT_ID && String(chatId) === String(TELEGRAM_CHAT_ID);
   const normalized = text.toLowerCase().replace(/ё/g, "е").trim();
@@ -259,7 +259,7 @@ async function handleTelegramGroupMessage(message) {
       "сопранчик состав — список семьи\n" +
       "сопранчик устав — правила семьи\n" +
       "сопранчик help — эта справка\n\n" +
-      "Для привязки модератора: привязка КОД. Команды модерации доступны привязанным модераторам."
+      "Для привязки модератора отправь /link КОД. Команды модерации доступны привязанным модераторам."
     );
   }
 
@@ -342,12 +342,12 @@ async function handleTelegramGroupMessage(message) {
     return sendTelegramMessage(chatId, "🔇 «" + target.nickname + "» получил мут на " + duration + " мин.\nПричина: " + reason);
   }
 
-  const link = text.match(/^привязка\s+([a-f0-9]{8})$/i);
+  const link = text.match(/^(?:\/link\s+|привязка\s+)([a-f0-9]{8})$/i);
   if (link) {
     const code = link[1].toLowerCase();
     const requests = await supabaseRequest("moderator_link_codes",
       "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&used_at=is.null&telegram_id=is.null&select=code");
-    if (!requests.length) return sendTelegramMessage(chatId, "Код не найден, уже использован или срок его действия истёк.");
+    if (!requests.length) return sendTelegramMessage(chatId, "Код не найден, уже использован или срок его действия истёк. Создай новый код на сайте и отправь /link КОД.");
     await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&telegram_id=is.null&used_at=is.null", {
       method: "PATCH", body: JSON.stringify({ telegram_id: senderId })
     });
@@ -381,7 +381,7 @@ async function handleTelegramGroupMessage(message) {
   }
 
   if (normalized === "сопранчик help" || normalized === "сопранчик помощь" || normalized === "сопранчик команды") {
-    return sendTelegramMessage(chatId, "♛ СОПРАНЧИК — СПРАВКА ♛\n\n🔇 /mute 15m Ник Причина — мут на 15 минут\n/mute 2h Ник Причина — мут на 2 часа\n🔊 /unmute Ник — снять мут\n♛ сопранчик повысить Ник 5 — повысить ранг\n👥 сопранчик состав — список семьи\n📜 сопранчик устав — правила семьи\n\nУкажи точный ник из состава или Telegram ID. Модерация и повышение доступны только привязанным модераторам.");
+    return sendTelegramMessage(chatId, "♛ СОПРАНЧИК — СПРАВКА ♛\n\n🔇 /mute 15m Ник Причина — мут на 15 минут\n/mute 2h Ник Причина — мут на 2 часа\n🔊 /unmute Ник — снять мут\n♛ сопранчик повысить Ник 5 — повысить ранг\n👥 сопранчик состав — список семьи\n📜 сопранчик устав — правила семьи\n🔗 /link КОД — привязать Telegram к модератору\n\nУкажи точный ник из состава или Telegram ID. Модерация и повышение доступны только привязанным модераторам.");
   }
 
   if (normalized === "сопранчик" || normalized.startsWith("сопранчик ")) {
