@@ -528,7 +528,7 @@ async function loadMembers(){
   const unlocked=await unlockMemberManagement();
   if(!unlocked){status.textContent='Ввод пароля отменён.';return;}
   status.textContent='Загружаем состав семьи...';
-  const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
+  const results=await Promise.all([memberRequest('/api/members'),adminPassword()?memberRequest('/api/mutes'):Promise.resolve([])]);
   familyMembers=results[0];familyMutes=results[1];
   await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));
   document.getElementById('memberListCard').hidden=false;
