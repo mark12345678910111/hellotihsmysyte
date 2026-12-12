@@ -144,7 +144,7 @@ body.mode-transition.mode-reveal .logo{opacity:1!important;transition:opacity 1.
 @keyframes platformButtonGlow{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9);box-shadow:0 0 22px currentColor}}
 .mode-flight-logo{position:fixed;z-index:10000;display:flex;align-items:center;justify-content:center;margin:0;padding:0;white-space:nowrap;pointer-events:none;transform-origin:top left;font-weight:900;text-align:center;will-change:transform,opacity,font-size,color,text-shadow}
 @media(prefers-reduced-motion:reduce){body,header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:none!important}body.mode-transition::before{backdrop-filter:none}}
-@media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
+@media(max-width:760px){#platformSwitch{position:static;left:auto;top:auto;transform:none;order:-1;display:block;flex:0 0 64px;width:64px;min-width:64px;height:40px;margin:0 auto 4px;padding:0 10px}}
 
 /* Telegram mode: replace remaining purple typography and accents with cyan */
 body.telegram-mode{--text:#d9f3ff;--muted:#83b9d4;color:#d9f3ff}
