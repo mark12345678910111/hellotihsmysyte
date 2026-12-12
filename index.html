@@ -60,6 +60,10 @@ textarea:focus,input:focus,select:focus{border-color:#d45cff;box-shadow:0 0 14px
 .profile-avatar-placeholder{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #7132a0;background:#170c24;color:#c99be8;font-size:20px}
 .profile-vk-name{font-size:13px;color:#c8a9df;max-width:145px;overflow-wrap:anywhere;line-height:1.35}
 .profile-vk-name span{display:block;color:#8f78a3;font-size:11px;margin-bottom:3px}
+.profile-vk-link{display:block;color:inherit;text-decoration:none;cursor:pointer;transition:.2s}
+.profile-vk-link:hover{color:#e8baff;text-shadow:0 0 9px #c34aff}
+.profile-vk-link:hover .profile-avatar{border-color:#e6aaff;box-shadow:0 0 18px #c34aff99}
+.profile-avatar-link{display:block;flex:0 0 48px;border-radius:50%;text-decoration:none}
 
 .member-profile,.moderator-profile{display:flex;align-items:center;gap:12px;min-width:0}
 
@@ -435,12 +439,12 @@ function renderMembers(){
   const rank=document.createElement('div');rank.className='rank';rank.textContent='Ранг '+m.rank;
   const vk=document.createElement('div');vk.className='muted';vk.textContent=m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан';
   info.append(name,rank,vk);
-  item.append(createProfileAvatar(m.vk_id,m.nickname));
+  if(m.vk_id){const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.title='Открыть профиль VK';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);}else{item.append(createProfileAvatar(m.vk_id,m.nickname));}
   if(m.vk_id){
    const vkLabel=document.createElement('div');vkLabel.className='profile-vk-name';
    const vkCaption=document.createElement('span');vkCaption.textContent='ВКонтакте';
    const vkName=document.createElement('strong');vkName.textContent=vkProfileNames[String(m.vk_id)]?.name||'Имя не указано';
-   vkLabel.append(vkCaption,vkName);item.append(vkLabel);
+   vkLabel.append(vkCaption,vkName);const vkLink=document.createElement('a');vkLink.className='profile-vk-link';vkLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);vkLink.target='_blank';vkLink.rel='noopener noreferrer';vkLink.title='Открыть профиль VK';vkLink.append(vkLabel);item.append(vkLink);
   }
   item.classList.add('member-profile');
   const activeMute=m.vk_id?familyMutes.find(x=>String(x.vk_id)===String(m.vk_id)):null;
@@ -648,12 +652,12 @@ function renderModerators(){
    : 'VK ID пока не привязан';
 
   info.append(name,rank,vk);
-  item.append(createProfileAvatar(m.vk_id,m.nickname));
+  if(m.vk_id){const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.title='Открыть профиль VK';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);}else{item.append(createProfileAvatar(m.vk_id,m.nickname));}
   if(m.vk_id){
    const vkLabel=document.createElement('div');vkLabel.className='profile-vk-name';
    const vkCaption=document.createElement('span');vkCaption.textContent='ВКонтакте';
    const vkName=document.createElement('strong');vkName.textContent=vkProfileNames[String(m.vk_id)]?.name||'Имя не указано';
-   vkLabel.append(vkCaption,vkName);item.append(vkLabel);
+   vkLabel.append(vkCaption,vkName);const vkLink=document.createElement('a');vkLink.className='profile-vk-link';vkLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);vkLink.target='_blank';vkLink.rel='noopener noreferrer';vkLink.title='Открыть профиль VK';vkLink.append(vkLabel);item.append(vkLink);
   }
   item.classList.add('moderator-profile');
 
