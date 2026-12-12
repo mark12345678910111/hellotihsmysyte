@@ -34,7 +34,8 @@ const {
   MODERATOR_ADMIN_PASSWORD,
   LINK_OWNER_PASSWORD,
   TELEGRAM_BOT_TOKEN,
-  TELEGRAM_WEBHOOK_SECRET
+  TELEGRAM_WEBHOOK_SECRET,
+  TELEGRAM_CHAT_ID
 } = process.env;
 
 function checkModeratorPassword(req, res, next) {
@@ -748,35 +749,33 @@ app.post("/api/announce", async (req, res) => {
       });
     }
 
-    const { message } = req.body;
-
+    const { message, platform = "vk" } = req.body;
     if (typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({
-        error: "Введите текст объявления"
-      });
+      return res.status(400).json({ error: "Введите текст объявления" });
     }
 
-    const result = await sendVkMessage(
-      2000000001,
-      message.trim()
-    );
+    if (platform === "telegram") {
+      if (!TELEGRAM_CHAT_ID) {
+        return res.status(503).json({ error: "Telegram-группа ещё не настроена на сервере" });
+      }
+      const result = await sendTelegramMessage(TELEGRAM_CHAT_ID, message.trim());
+      return res.json({ ok: true, platform: "telegram", message_id: result.result?.message_id });
+    }
 
+    if (platform !== "vk") {
+      return res.status(400).json({ error: "Неизвестная платформа публикации" });
+    }
+
+    const result = await sendVkMessage(2000000001, message.trim());
     if (result.error) {
       console.error("VK error:", result.error);
-      return res.status(502).json({
-        error: "VK не принял объявление"
-      });
+      return res.status(502).json({ error: "VK не принял объявление" });
     }
 
-    res.json({
-      ok: true,
-      result: result.response
-    });
+    res.json({ ok: true, platform: "vk", result: result.response });
   } catch (error) {
     console.error(error);
-    res.status(500).json({
-      error: "Ошибка публикации объявления"
-    });
+    res.status(500).json({ error: "Ошибка публикации объявления" });
   }
 });
 
