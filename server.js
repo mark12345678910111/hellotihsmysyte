@@ -32,6 +32,7 @@ const {
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY,
   MODERATOR_ADMIN_PASSWORD,
+  MEMBER_MANAGEMENT_PASSWORD,
   LINK_OWNER_PASSWORD,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_WEBHOOK_SECRET,
@@ -49,6 +50,20 @@ function checkModeratorPassword(req, res, next) {
   }
   next();
 }
+
+function checkMemberManagementPassword(req, res, next) {
+  if (
+    !MEMBER_MANAGEMENT_PASSWORD ||
+    req.headers["x-member-management-password"] !== MEMBER_MANAGEMENT_PASSWORD
+  ) {
+    return res.status(401).json({ error: "Неверный пароль модератора состава" });
+  }
+  next();
+}
+
+app.get("/api/member-management/verify", checkMemberManagementPassword, (req, res) => {
+  res.json({ ok: true });
+});
 
 function checkLinkOwnerPassword(req, res, next) {
   if (
@@ -828,7 +843,7 @@ app.get("/api/members", async (req, res) => {
   }
 });
 
-app.post("/api/members", checkModeratorPassword, async (req, res) => {
+app.post("/api/members", checkMemberManagementPassword, async (req, res) => {
   try {
     const nickname = typeof req.body.nickname === "string" ? req.body.nickname.trim() : "";
     const rank = Number(req.body.rank);
@@ -839,6 +854,16 @@ app.post("/api/members", checkModeratorPassword, async (req, res) => {
     if (!nickname || nickname.length > 50 || !Number.isInteger(rank) || rank < 1 || rank > 10 ||
         (vkId !== null && (!Number.isSafeInteger(vkId) || vkId <= 0)) || (telegramId !== null && (!Number.isSafeInteger(telegramId) || telegramId <= 0))) {
       return res.status(400).json({ error: "Проверь ник, ранг от 1 до 10 и VK ID" });
+    }
+    const existingMembers = await supabaseRequest("family_members", "?select=id,nickname,vk_id,telegram_id");
+    const duplicate = existingMembers.find(member =>
+      ((vkId !== null && member.vk_id !== null && String(member.vk_id) === String(vkId)) ||
+       (telegramId !== null && member.telegram_id !== null && String(member.telegram_id) === String(telegramId)))
+    );
+    if (duplicate) {
+      return res.status(409).json({
+        error: "Этот VK ID или Telegram ID уже привязан к участнику " + duplicate.nickname + ". Вторую запись создать нельзя."
+      });
     }
     const data = await supabaseRequest("family_members", "", {
       method: "POST",
@@ -852,7 +877,7 @@ app.post("/api/members", checkModeratorPassword, async (req, res) => {
   }
 });
 
-app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
+app.put("/api/members/:id", checkMemberManagementPassword, async (req, res) => {
   try {
     if (!/^[0-9]+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
     const nickname = typeof req.body.nickname === "string" ? req.body.nickname.trim() : "";
@@ -866,6 +891,17 @@ app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
         (telegramId !== null && (!Number.isSafeInteger(telegramId) || telegramId <= 0))) {
       return res.status(400).json({ error: "Проверь ник, ранг от 1 до 10 и VK ID" });
     }
+    const existingMembers = await supabaseRequest("family_members", "?select=id,nickname,vk_id,telegram_id");
+    const duplicate = existingMembers.find(member =>
+      String(member.id) !== String(req.params.id || "") &&
+      ((vkId !== null && member.vk_id !== null && String(member.vk_id) === String(vkId)) ||
+       (telegramId !== null && member.telegram_id !== null && String(member.telegram_id) === String(telegramId)))
+    );
+    if (duplicate) {
+      return res.status(409).json({
+        error: "Этот VK ID или Telegram ID уже привязан к участнику " + duplicate.nickname + ". Вторую запись создать нельзя."
+      });
+    }
     const data = await supabaseRequest("family_members", "?id=eq." + req.params.id, {
       method: "PATCH",
       headers: { Prefer: "return=representation" },
@@ -878,7 +914,7 @@ app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
   }
 });
 
-app.delete("/api/members/:id", checkModeratorPassword, async (req, res) => {
+app.delete("/api/members/:id", checkMemberManagementPassword, async (req, res) => {
   try {
     if (!/^[0-9]+$/.test(req.params.id)) return res.status(400).json({ error: "Некорректный ID" });
     const data = await supabaseRequest("family_members", "?id=eq." + req.params.id, {
