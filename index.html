@@ -448,9 +448,11 @@ const API = 'https://hellotihsmysyte.onrender.com';
 // Единый пароль администратора хранится только в sessionStorage текущей вкладки.
 const ADMIN_SESSION_KEY = 'soprano_admin_session_password';
 const MEMBER_SESSION_KEY = 'soprano_member_management_password';
+// Доступ модератора состава не сохраняется после перезагрузки страницы.
+localStorage.removeItem(MEMBER_SESSION_KEY);
+sessionStorage.removeItem(MEMBER_SESSION_KEY);
 function adminPassword(){ return sessionStorage.getItem(ADMIN_SESSION_KEY) || ''; }
-function memberPassword(){ return localStorage.getItem(MEMBER_SESSION_KEY) || sessionStorage.getItem(MEMBER_SESSION_KEY) || ''; }
-function saveMemberPassword(password){ localStorage.setItem(MEMBER_SESSION_KEY,password); sessionStorage.setItem(MEMBER_SESSION_KEY,password); }
+function memberPassword(){ return sessionStorage.getItem(MEMBER_SESSION_KEY) || ''; }
 function moderatorPassword(){ return adminPassword(); }
 
 async function unlockAdminAccess(){
@@ -1246,11 +1248,8 @@ function togglePlatformMode(){
 }
 applyPlatformMode(localStorage.getItem(PLATFORM_MODE_KEY)==='telegram'?'telegram':'vk',false);
 
-// Восстанавливаем доступ модератора из текущей сессии до возврата на сохранённую вкладку.
-(async()=>{
- await restoreMemberRole();
- restoreActivePage();
-})();
+// После перезагрузки доступ модератора сброшен; возвращаем только обычную вкладку.
+restoreActivePage();
 
 // Публикация объявления в выбранную платформу
 async function publishAnnouncement(){
