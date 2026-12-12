@@ -255,7 +255,7 @@ async function handleTelegramGroupMessage(message) {
       "/mute 15m Ник Причина — мут на 15 минут\n" +
       "/mute 2h Ник Причина — мут на 2 часа\n" +
       "/unmute Ник — снять мут\n" +
-      "сопранчик повысить Ник 5 — повысить ранг\n" +
+      "сопранчик повысить Ник 5 ПАРОЛЬ — повысить ранг\n" +
       "сопранчик состав — список семьи\n" +
       "сопранчик устав — правила семьи\n" +
       "сопранчик help — эта справка\n\n" +
@@ -359,9 +359,11 @@ async function handleTelegramGroupMessage(message) {
     return sendTelegramMessage(chatId, "🔇 «" + target.nickname + "» получил мут на " + duration + " мин.\nПричина: " + reason);
   }
 
-  const promotion = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s*$/i);
+  const promotion = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s+(\S+)\s*$/i);
   if (normalized.startsWith("сопранчик повысить")) {
-    if (!promotion) return sendTelegramMessage(chatId, "Формат: сопранчик повысить игровой_ник 5 (ранг от 1 до 10).");
+    if (!promotion) return sendTelegramMessage(chatId, "Формат: сопранчик повысить игровой_ник 5 ПАРОЛЬ (ранг от 1 до 10). Пароль задаётся в Render: RANK_PROMOTION_PASSWORD.");
+    if (!process.env.RANK_PROMOTION_PASSWORD) return sendTelegramMessage(chatId, "⛔ Выдача рангов отключена: администратор не настроил RANK_PROMOTION_PASSWORD в Render.");
+    if (promotion[3] !== process.env.RANK_PROMOTION_PASSWORD) return sendTelegramMessage(chatId, "⛔ Неверный пароль выдачи рангов.");
     if (!(await isModerator())) return sendTelegramMessage(chatId, "⛔ Повышать ранг могут только привязанные модераторы.");
     const targetName = promotion[1].trim();
     const rank = Number(promotion[2]);
@@ -1135,14 +1137,22 @@ app.post("/vk/callback", async (req, res) => {
         const sopranchikMatch = normalizedText.match(/^сопранчик(?:[!,.?;:]?)(?:\s+(.*))?$/i);
         if (sopranchikMatch) {
           const request = (sopranchikMatch[1] || "").trim().replace(/[!?.,]+$/g, "").toLowerCase();
-          const promotionMatch = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s*$/i);
+          const promotionMatch = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s+(\S+)\s*$/i);
           if (request.startsWith("повысить")) {
             if (peerId !== 2000000001) {
               await sendVkMessage(peerId, "⛔ Команда повышения доступна только в семейной беседе.");
               return res.send("ok");
             }
             if (!promotionMatch) {
-              await sendVkMessage(peerId, "♛ Формат команды: сопранчик повысить ник 5 или сопранчик повысить @упоминание 5\nУкажи точный ник из состава семьи или упоминание и новый ранг от 1 до 10.");
+              await sendVkMessage(peerId, "♛ Формат: сопранчик повысить ник 5 ПАРОЛЬ или сопранчик повысить @упоминание 5 ПАРОЛЬ. Пароль задаётся в Render: RANK_PROMOTION_PASSWORD.");
+              return res.send("ok");
+            }
+            if (!process.env.RANK_PROMOTION_PASSWORD) {
+              await sendVkMessage(peerId, "⛔ Выдача рангов отключена: администратор не настроил RANK_PROMOTION_PASSWORD в Render.");
+              return res.send("ok");
+            }
+            if (promotionMatch[3] !== process.env.RANK_PROMOTION_PASSWORD) {
+              await sendVkMessage(peerId, "⛔ Неверный пароль выдачи рангов.");
               return res.send("ok");
             }
             const callerModerators = await supabaseRequest(
