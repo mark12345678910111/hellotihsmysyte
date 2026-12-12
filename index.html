@@ -1015,7 +1015,8 @@ async function applyPlatformMode(mode,animate=true){
  const sx=targetWidth/Math.max(1,rect.width);
  const dx=(window.innerWidth-rect.width)/2-rect.left;
  const dy=(window.innerHeight-rect.height)/2-rect.top;
- const centerTransform='translate('+dx+'px,'+dy+'px) scale('+sx+',1)';
+ const sy=targetSize/baseSize;
+ const centerTransform='translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')';
  const glowColor=telegram?'#42b9ff':'#d45cff';
  try{
   document.body.classList.add('mode-transition');
@@ -1028,11 +1029,14 @@ async function applyPlatformMode(mode,animate=true){
   await waitForAnimation(flicker);
   setPlatformModeContent(telegram);
   await new Promise(resolve=>setTimeout(resolve,100));
-  const moveBack=clone.animate([{transform:centerTransform,fontSize:targetSize+'px',opacity:1,filter:'brightness(1.25)'},{transform:'translate(0,0) scale(1)',fontSize:baseSize+'px',opacity:1,filter:'brightness(1)'}],{duration:1250,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});
+  document.body.classList.add('mode-reveal');
+  const moveBack=clone.animate([
+   {transform:centerTransform,opacity:1,filter:'brightness(1.2)'},
+   {transform:'translate(0,0) scale(1)',opacity:1,filter:'brightness(1)',offset:.82},
+   {transform:'translate(0,0) scale(1)',opacity:0,filter:'brightness(1)',offset:1}
+  ],{duration:1650,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
   await waitForAnimation(moveBack);
   clone.remove();
-  document.body.classList.add('mode-reveal');
-  await new Promise(resolve=>setTimeout(resolve,740));
  }finally{
   clone.remove();
   document.body.classList.remove('mode-reveal','mode-transition');
