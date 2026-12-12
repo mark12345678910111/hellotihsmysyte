@@ -853,12 +853,9 @@ app.post("/api/mutes", checkModeratorPassword, async (req, res) => {
 // Снять мут
 app.delete("/api/mutes/:vk_id", checkModeratorPassword, async (req, res) => {
   try {
-    if (!/^\d+$/.test(req.params.vk_id)) {
-      return res.status(400).json({ error: "Некорректный VK ID" });
-    }
-    await supabaseRequest("mutes", "?vk_id=eq." + req.params.vk_id, {
-      method: "DELETE"
-    });
+    if (!/^\d+$/.test(req.params.vk_id)) return res.status(400).json({ error: "Некорректный ID" });
+    const field = req.query.platform === "telegram" ? "telegram_id" : "vk_id";
+    await supabaseRequest("mutes", `?${field}=eq.${req.params.vk_id}`, { method: "DELETE" });
     res.json({ ok: true });
   } catch (error) {
     console.error(error);
