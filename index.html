@@ -126,7 +126,10 @@ body.telegram-mode .publish:hover{box-shadow:0 0 25px #42b9ff88}
 body.telegram-mode .sound-toggle,body.telegram-mode .sound-panel,body.telegram-mode .sound-power{border-color:#286b91;box-shadow:0 0 16px #168bd044}
 body.telegram-mode .sound-toggle{color:#b8e7ff}
 body.telegram-mode .sound-toggle .sound-state{background:#168bd0}
-body.telegram-mode #platformSwitch{border-color:#42b9ff;color:#b8e7ff;box-shadow:0 0 12px #168bd055}
+body.telegram-mode #platformSwitch{border-color:#42b9ff;color:#b8e7ff;box-shadow:0 0 12px #168bd055}body.telegram-mode .announce-platform-description{font-size:0}
+body.telegram-mode .announce-platform-description::after{content:'Публикация объявлений в Telegram станет доступна после подключения Telegram-бота.';font-size:14px}
+body.telegram-mode #announceText,body.telegram-mode #publishButton{display:none!important}
+
 body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px #42b9ff88}
 
 @media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
@@ -282,7 +285,7 @@ body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px 
 <h2>Новости семьи</h2>
 <div class="card">
 <h3>Новое объявление</h3>
-<p>Отправка объявления напрямую в семейную беседу VK. Для публикации сначала подтверди доступ во вкладке «Доступ» — повторно вводить пароль здесь не нужно.</p>
+<p class="announce-platform-description">Отправка объявления напрямую в семейную беседу VK. Для публикации сначала подтверди доступ во вкладке «Доступ» — повторно вводить пароль здесь не нужно.</p>
 <textarea id="announceText" maxlength="3000" placeholder="Напиши объявление..."></textarea>
 <button class="publish" id="publishButton" onclick="publishAnnouncement()">♛ ОПУБЛИКОВАТЬ В БЕСЕДУ</button>
 <p id="announceStatus" role="status"></p>
