@@ -918,9 +918,12 @@ app.post("/vk/callback", async (req, res) => {
             if (!members.length) {
               await sendVkMessage(message.peer_id, "♛ Состав семьи пока пуст.");
             } else {
-              const lines = members.map(member =>
-                member.nickname + " — " + (member.vk_id || "VK ID не указан")
-              );
+              const lines = members.map(member => {
+                const nickname = member.vk_id
+                  ? "[id" + member.vk_id + "|" + member.nickname + "]"
+                  : member.nickname;
+                return nickname + " — Ранг " + member.rank;
+              });
               const header = "♛ СОСТАВ СЕМЬИ ♛\nВсего участников: " + members.length + "\n\n";
               const chunks = [];
               let current = header;
@@ -962,7 +965,7 @@ app.post("/vk/callback", async (req, res) => {
               "━━━━━━━━━━━━━━━━━━\n" +
               "👥 СОСТАВ СЕМЬИ\n" +
               "сопранчик состав\n" +
-              "Показать список всех участников и их VK ID.\n\n" +
+              "Показать кликабельные ники участников и их ранги.\n\n" +
               "🔐 Команды доступны только привязанным модераторам."
             );
           } else {
