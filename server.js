@@ -650,11 +650,11 @@ app.delete("/api/mutes/:vk_id", checkModeratorPassword, async (req, res) => {
 app.post("/api/announce", async (req, res) => {
   try {
     if (
-      !SITE_ANNOUNCE_PASSWORD ||
-      req.headers["x-announce-password"] !== SITE_ANNOUNCE_PASSWORD
+      !MODERATOR_ADMIN_PASSWORD ||
+      req.headers["x-announce-password"] !== MODERATOR_ADMIN_PASSWORD
     ) {
       return res.status(401).json({
-        error: "Неверный пароль публикации"
+        error: "Сначала подтверди доступ во вкладке «Доступ»"
       });
     }
 
