@@ -225,15 +225,15 @@ app.post("/telegram/webhook", async (req, res) => {
 
     const chatId = message.chat.id;
     const text = message.text.trim();
-    const command = text.split(/\\s+/, 1)[0].split("@")[0].toLowerCase();
+    const command = text.split(/\s+/, 1)[0].split("@")[0].toLowerCase();
 
     if (command === "/start") {
       await sendTelegramMessage(chatId,
-        "♛ SOPRANO CONTROL на связи!\\n\\nДобро пожаловать в Telegram семьи Soprano.\\nНапиши /help, чтобы увидеть доступные команды."
+        "♛ SOPRANO CONTROL на связи!\n\nДобро пожаловать в Telegram семьи Soprano.\nНапиши /help, чтобы увидеть доступные команды."
       );
     } else if (command === "/help") {
       await sendTelegramMessage(chatId,
-        "♛ SOPRANO CONTROL — команды\\n\\n/start — запуск бота\\n/help — помощь\\n/chatid — узнать ID этого чата\\n/id — узнать свой Telegram ID"
+        "♛ SOPRANO CONTROL — команды\n\n/start — запуск бота\n/help — помощь\n/chatid — узнать ID этого чата\n/id — узнать свой Telegram ID"
       );
     } else if (command === "/chatid") {
       await sendTelegramMessage(chatId, "ID этого чата: " + chatId);
