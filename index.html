@@ -92,7 +92,6 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 #platformSwitch{position:absolute;left:14px;top:50%;transform:translateY(-50%);flex:0 0 auto;min-width:38px;height:38px;padding:0 10px;border:1px solid #a34bd0;border-radius:9px;background:#170c24;color:#e9caff;font-size:12px;font-weight:800;letter-spacing:.5px;cursor:pointer;box-shadow:0 0 12px #a020f044;transition:.2s}
 #platformSwitch:hover{background:#7d20b5;color:#fff;box-shadow:0 0 16px #b33cff88}
 body.telegram-mode{--purple:#168bd0;--neon:#42b9ff;background:radial-gradient(ellipse at 50% 0%,#073b5b 0%,transparent 48%),linear-gradient(180deg,#071827 0%,#050d16 100%)}
-body.telegram-mode .vk-only{display:none!important}
 body.telegram-mode nav .platform-link{font-size:0}
 body.telegram-mode nav .platform-link::after{content:'✈ Telegram';font-size:14px}
 body.telegram-mode .platform-page-title::after{content:'Telegram';}
@@ -114,7 +113,6 @@ body.telegram-mode .card{border-color:#286b91}
 body.telegram-mode .card:hover{border-color:#42b9ff;box-shadow:0 0 22px #168bd055}
 body.telegram-mode .member-add-trigger,body.telegram-mode .member-tool-trigger{border-color:#287eaa;color:#b8e7ff}
 body.telegram-mode{--purple:#168bd0;--neon:#42b9ff}
-body.telegram-mode .vk-only,body.telegram-mode .access-only{display:none!important}
 body.telegram-mode nav{border-bottom-color:#1679ad;box-shadow:0 3px 18px #168bd033}
 body.telegram-mode nav button{border-color:#286b91;color:#b8e7ff}
 body.telegram-mode nav button:hover,body.telegram-mode nav button.selected{background:#126b9c;border-color:#79d3ff;box-shadow:0 0 10px #168bd0,0 0 25px #168bd088}
@@ -264,7 +262,8 @@ body.telegram-mode #platformSwitch{color:#d7f2ff!important}
 <option value="9">Ранг 9</option>
 <option value="10">Ранг 10</option>
 </select>
-<input id="memberVkId" inputmode="numeric" placeholder="VK ID (обязательно при добавлении)" required>
+<input id="memberVkId" inputmode="numeric" placeholder="VK ID (для режима VK)">
+<input id="memberTelegramId" inputmode="numeric" placeholder="Telegram ID (для режима TG)">
 <button class="publish" id="saveMemberButton" onclick="saveMember()">＋ ДОБАВИТЬ УЧАСТНИКА</button>
 <button class="publish" id="cancelMemberButton" onclick="cancelMemberEdit()" style="display:none">ОТМЕНА</button>
 </div>
@@ -566,7 +565,7 @@ async function saveMember(){
  try{
   const editing=editingMemberId!==null;
   await memberRequest(editing?'/api/members/'+editingMemberId:'/api/members',{
-   method:editing?'PUT':'POST',body:JSON.stringify({nickname,rank,vk_id})
+   method:editing?'PUT':'POST',body:JSON.stringify({nickname,rank,vk_id,telegram_id})
   });
   cancelMemberEdit();await refreshMembers();
   status.textContent=editing?'✓ Данные участника обновлены.':'✓ Участник добавлен в состав.';
@@ -1042,6 +1041,10 @@ function setPlatformModeContent(telegram){
  if(subtitle)subtitle.textContent=(telegram?'TELEGRAM MODE':'VK MODE')+' · ARIZONA RP · SERVER 28 · FAMILY SOPRANO';
  const announceDescription=document.querySelector('.announce-platform-description');
  const publishButton=document.getElementById('publishButton');
+ const vkInput=document.getElementById('memberVkId');
+ const tgInput=document.getElementById('memberTelegramId');
+ if(vkInput)vkInput.style.display=telegram?'none':'block';
+ if(tgInput)tgInput.style.display=telegram?'block':'none';
  if(announceDescription)announceDescription.textContent=telegram
   ?'Объявление будет отправлено напрямую в Telegram-группу семьи. Для публикации нужен отдельный пароль рангов 9–10.'
   :'Отправка объявления напрямую в семейную беседу VK. Для публикации нужен отдельный пароль рангов 9–10.';
