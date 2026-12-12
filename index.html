@@ -89,7 +89,7 @@ footer{text-align:center;padding:25px;color:#776587;border-top:1px solid #321344
 @media(max-width:760px){.sound-control{right:14px;bottom:14px}.sound-toggle{width:48px;height:48px}.sound-panel{bottom:60px}}
 @media(max-width:760px){.logo{font-size:25px;letter-spacing:1px}nav{position:relative;display:flex;justify-content:center;flex-wrap:wrap;gap:7px;padding:12px}nav button{flex:1 1 42%;padding:12px 6px}nav .nav-home{order:0}nav .nav-left{order:1}nav .nav-right{order:2}nav .nav-access{position:static;order:3;flex:0 1 42%;margin:0}main{padding:22px 14px}.moderator-item{align-items:flex-start}}
 
-#platformSwitch{flex:0 0 auto;min-width:38px;height:38px;padding:0 10px;border:1px solid #a34bd0;border-radius:9px;background:#170c24;color:#e9caff;font-size:12px;font-weight:800;letter-spacing:.5px;cursor:pointer;box-shadow:0 0 12px #a020f044;transition:.2s}
+#platformSwitch{position:absolute;left:14px;top:50%;transform:translateY(-50%);flex:0 0 auto;min-width:38px;height:38px;padding:0 10px;border:1px solid #a34bd0;border-radius:9px;background:#170c24;color:#e9caff;font-size:12px;font-weight:800;letter-spacing:.5px;cursor:pointer;box-shadow:0 0 12px #a020f044;transition:.2s}
 #platformSwitch:hover{background:#7d20b5;color:#fff;box-shadow:0 0 16px #b33cff88}
 body.telegram-mode{--purple:#168bd0;--neon:#42b9ff}
 body.telegram-mode header{border-bottom-color:#1679ad;box-shadow:0 0 25px #168bd055}
@@ -99,7 +99,7 @@ body.telegram-mode nav button:hover,body.telegram-mode nav button.selected{backg
 body.telegram-mode .card{border-color:#286b91}
 body.telegram-mode .card:hover{border-color:#42b9ff;box-shadow:0 0 22px #168bd055}
 body.telegram-mode .member-add-trigger,body.telegram-mode .member-tool-trigger{border-color:#287eaa;color:#b8e7ff}
-@media(max-width:760px){#platformSwitch{height:40px;min-width:40px;flex:0 0 40px}}
+@media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
 </style>
 </head>
 <body>
@@ -947,7 +947,8 @@ function togglePlatformMode(){
  applyPlatformMode(next);
 }
 applyPlatformMode(localStorage.getItem(PLATFORM_MODE_KEY)==='telegram'?'telegram':'vk');
-\n// Восстанавливаем открытую вкладку после обновления страницы.
+
+// Восстанавливаем открытую вкладку после обновления страницы.
 restoreActivePage();
 
 // Публикация объявления в VK
