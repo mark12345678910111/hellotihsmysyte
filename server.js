@@ -751,14 +751,16 @@ app.post("/api/members", checkModeratorPassword, async (req, res) => {
     const rank = Number(req.body.rank);
     const rawVkId = req.body.vk_id;
     const vkId = rawVkId === "" || rawVkId == null ? null : Number(rawVkId);
+    const rawTelegramId = req.body.telegram_id;
+    const telegramId = rawTelegramId === "" || rawTelegramId == null ? null : Number(rawTelegramId);
     if (!nickname || nickname.length > 50 || !Number.isInteger(rank) || rank < 1 || rank > 10 ||
-        (vkId !== null && (!Number.isSafeInteger(vkId) || vkId <= 0))) {
+        (vkId !== null && (!Number.isSafeInteger(vkId) || vkId <= 0)) || (telegramId !== null && (!Number.isSafeInteger(telegramId) || telegramId <= 0))) {
       return res.status(400).json({ error: "Проверь ник, ранг от 1 до 10 и VK ID" });
     }
     const data = await supabaseRequest("family_members", "", {
       method: "POST",
       headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ nickname, rank, vk_id: vkId })
+      body: JSON.stringify({ nickname, rank, vk_id: vkId, telegram_id: telegramId })
     });
     res.status(201).json(data);
   } catch (error) {
@@ -781,7 +783,7 @@ app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
     const data = await supabaseRequest("family_members", "?id=eq." + req.params.id, {
       method: "PATCH",
       headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ nickname, rank, vk_id: vkId })
+      body: JSON.stringify({ nickname, rank, vk_id: vkId, telegram_id: telegramId })
     });
     res.json(data);
   } catch (error) {
@@ -809,7 +811,7 @@ app.get("/api/mutes", checkModeratorPassword, async (req, res) => {
   try {
     const data = await supabaseRequest(
       "mutes",
-      "?select=vk_id,reason,expires_at,created_at&expires_at=gt." +
+      "?select=vk_id,telegram_id,reason,expires_at,created_at&expires_at=gt." +
         encodeURIComponent(new Date().toISOString()) +
         "&order=expires_at.asc"
     );
@@ -823,35 +825,22 @@ app.get("/api/mutes", checkModeratorPassword, async (req, res) => {
 // Выдать мут
 app.post("/api/mutes", checkModeratorPassword, async (req, res) => {
   try {
-    const vkId = Number(req.body.vk_id);
+    const platform = req.body.platform === "telegram" ? "telegram" : "vk";
+    const field = platform === "telegram" ? "telegram_id" : "vk_id";
+    const targetId = Number(platform === "telegram" ? req.body.telegram_id : req.body.vk_id);
     const duration = Number(req.body.duration_minutes);
     const reason = typeof req.body.reason === "string" ? req.body.reason.trim().slice(0, 300) : "";
-
-    if (!Number.isSafeInteger(vkId) || vkId <= 0 ||
-        ![15, 60, 1440, 10080].includes(duration)) {
-      return res.status(400).json({ error: "Проверь VK ID и длительность мута" });
+    if (!Number.isSafeInteger(targetId) || targetId <= 0 || ![15, 60, 1440, 10080].includes(duration)) {
+      return res.status(400).json({ error: "Проверь ID участника и длительность мута" });
     }
-
-    const moderators = await supabaseRequest(
-      "moderators",
-      "?vk_id=eq." + vkId + "&select=id,nickname"
-    );
-    if (moderators.length) {
-      return res.status(400).json({ error: "Нельзя выдать мут привязанному модератору" });
-    }
-
-    const expiresAt = new Date(Date.now() + duration * 60 * 1000).toISOString();
-    await supabaseRequest("mutes", "?on_conflict=vk_id", {
-      method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-      body: JSON.stringify({
-        vk_id: vkId,
-        reason,
-        expires_at: expiresAt
-      })
+    const moderators = await supabaseRequest("moderators", `?${field}=eq.${targetId}&select=id,nickname`);
+    if (moderators.length) return res.status(400).json({ error: "Нельзя выдать мут привязанному модератору" });
+    const expiresAt = new Date(Date.now() + duration * 60000).toISOString();
+    await supabaseRequest("mutes", `?on_conflict=${field}`, {
+      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({ [field]: targetId, reason, expires_at: expiresAt })
     });
-
-    res.status(201).json({ ok: true, vk_id: vkId, expires_at: expiresAt });
+    res.status(201).json({ ok: true, [field]: targetId, expires_at: expiresAt });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Не удалось выдать мут" });
