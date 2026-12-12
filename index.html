@@ -200,6 +200,7 @@ body.telegram-mode #platformSwitch{color:#d7f2ff!important}
 <button id="platformSwitch" type="button" onclick="togglePlatformMode()" aria-label="Переключить режим платформы">TG</button>
 <button class="nav-left" onclick="showPage('news',this)">▣ Новости</button>
 <button class="nav-left nav-members vk-only" onclick="showPage('members',this)">♟ Состав семьи</button>
+<button id="navMemberManage" class="nav-left vk-only" hidden onclick="showPage('memberManage',this)">＋ Добавить участника</button>
 <button class="selected nav-home" onclick="showPage('home',this)">⌂ Главная</button>
 <button class="nav-right vk-only" onclick="showPage('admin',this)">♜ Модераторы</button>
 <button class="nav-right platform-link" onclick="showPage('vk',this)">◈ VK</button>
@@ -243,10 +244,25 @@ body.telegram-mode #platformSwitch{color:#d7f2ff!important}
 <section id="members" class="page">
 <h2>Состав семьи</h2>
 <div class="card">
-<h3>Управление составом Soprano</h3>
-<p>Добавляй участников и назначай им ранг от 1 до 10.</p>
-<button class="publish" onclick="loadMembers()">♛ ЗАГРУЗИТЬ СОСТАВ</button>
-<p id="memberStatus" role="status">Сначала подтверди пароль во вкладке «Доступ».</p>
+<h3>Состав семьи Soprano</h3>
+<p>Список участников семьи.</p>
+<button class="publish" onclick="loadPublicMembers()">♟ ПОКАЗАТЬ СОСТАВ</button>
+<button class="publish" id="moderatorLoginButton" onclick="unlockMemberRole()" style="margin-left:8px">🔐 ВХОД МОДЕРАТОРА</button>
+<p id="publicMemberStatus" role="status">Нажми, чтобы загрузить список участников.</p>
+</div>
+<div class="card" id="publicMemberListCard" hidden>
+<input id="publicMemberSearch" placeholder="Поиск по игровому нику" oninput="renderPublicMembers()">
+<div id="publicMemberList"></div>
+</div>
+</section>
+
+<section id="memberManage" class="page">
+<h2>Добавление участников</h2>
+<div class="card">
+<h3>Панель модератора</h3>
+<p>Добавляй, изменяй и исключай участников семьи. Доступ только для модераторов.</p>
+<button class="publish" onclick="loadMemberManagement()">♛ ЗАГРУЗИТЬ СОСТАВ</button>
+<p id="memberStatus" role="status">Войди с паролем модератора через вкладку «Состав семьи».</p>
 </div>
 <div class="member-modal" id="memberEditor" hidden onclick="if(event.target===this)cancelMemberEdit()">
 <div class="card member-modal-card">
@@ -521,19 +537,67 @@ async function memberRequest(path,options={}){
  return result;
 }
 
-async function loadMembers(){
- const status=document.getElementById('memberStatus');
- status.textContent='Проверяем доступ модератора...';
+let memberRoleUnlocked=false;
+async function unlockMemberRole(){
+ const status=document.getElementById('publicMemberStatus');
  try{
-  const unlocked=await unlockMemberManagement();
-  if(!unlocked){status.textContent='Ввод пароля отменён.';return;}
-  status.textContent='Загружаем состав семьи...';
+  const ok=await unlockMemberManagement();
+  if(!ok)return;
+  memberRoleUnlocked=true;
+  document.getElementById('navMemberManage').hidden=false;
+  document.getElementById('moderatorLoginButton').textContent='✓ ДОСТУП МОДЕРАТОРА';
+  status.textContent='✓ Доступ модератора подтверждён. Появилась вкладка «Добавить участника».';
+ }catch(error){status.textContent='Ошибка входа: '+error.message;}
+}
+async function loadPublicMembers(){
+ const status=document.getElementById('publicMemberStatus');
+ status.textContent='Загружаем состав...';
+ try{
+  const response=await fetch(API+'/api/members');
+  const data=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
+  if(!response.ok)throw new Error(data.error||'Не удалось загрузить состав');
+  familyMembers=data;
+  await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));
+  document.getElementById('publicMemberListCard').hidden=false;
+  renderPublicMembers();
+  status.textContent='✓ Состав семьи загружен.';
+ }catch(error){status.textContent='Ошибка: '+error.message;}
+}
+function renderPublicMembers(){
+ const list=document.getElementById('publicMemberList');if(!list)return;
+ list.innerHTML='';
+ const telegramMode=document.body.classList.contains('telegram-mode');
+ const query=(document.getElementById('publicMemberSearch')?.value||'').trim().toLowerCase();
+ const filtered=familyMembers.filter(m=>String(m.nickname||'').toLowerCase().includes(query));
+ if(!filtered.length){list.textContent=query?'Ничего не найдено.':'Список пока пуст.';return;}
+ filtered.forEach(m=>{
+  const item=document.createElement('div');item.className='moderator-item member-profile';
+  const info=document.createElement('div');info.className='moderator-info';
+  const name=document.createElement('strong');name.textContent=m.nickname;
+  const rank=document.createElement('div');rank.className='rank';rank.textContent='Ранг '+m.rank;
+  info.append(name,rank);
+  const tgUsername=String(m.telegram_username||'').replace(/^@/,'').trim();
+  if(telegramMode&&m.telegram_id){
+   const url=tgUsername?'https://t.me/'+encodeURIComponent(tgUsername):'tg://user?id='+encodeURIComponent(m.telegram_id);
+   const link=document.createElement('a');link.className='profile-avatar-link';link.href=url;link.title='Открыть профиль Telegram';link.append(createTelegramProfileAvatar(m.telegram_id,m.nickname));item.append(link);
+   const profileName=document.createElement('a');profileName.textContent=m.nickname;profileName.href=url;profileName.className='profile-telegram-link';info.replaceChild(profileName,name);
+  }else if(!telegramMode&&m.vk_id){
+   const link=document.createElement('a');link.className='profile-avatar-link';link.href='https://vk.com/id'+encodeURIComponent(m.vk_id);link.target='_blank';link.rel='noopener noreferrer';link.append(createProfileAvatar(m.vk_id,m.nickname));item.append(link);
+  }else item.append(createProfileAvatar(null,m.nickname));
+  item.append(info);list.append(item);
+ });
+}
+async function loadMemberManagement(){
+ const status=document.getElementById('memberStatus');
+ if(!memberRoleUnlocked){status.textContent='Сначала войди как модератор во вкладке «Состав семьи».';return;}
+ status.textContent='Загружаем панель модератора...';
+ try{
   const results=await Promise.all([memberRequest('/api/members'),adminPassword()?memberRequest('/api/mutes'):Promise.resolve([])]);
   familyMembers=results[0];familyMutes=results[1];
   await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));
   document.getElementById('memberListCard').hidden=false;
   renderMembers();
-  status.textContent='✓ Доступ разрешён. Состав семьи загружен.';
+  status.textContent='✓ Панель модератора загружена.';
  }catch(error){status.textContent='Ошибка: '+error.message;}
 }
 
@@ -646,8 +710,8 @@ function cancelMemberEdit(){
 }
 
 async function refreshMembers(){
- const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
- familyMembers=results[0];familyMutes=results[1];await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));renderMembers();
+ const results=await Promise.all([memberRequest('/api/members'),adminPassword()?memberRequest('/api/mutes'):Promise.resolve([])]);
+ familyMembers=results[0];familyMutes=results[1];await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));renderMembers();renderPublicMembers();
 }
 
 function openModerationModal(type){
