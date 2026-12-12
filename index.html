@@ -470,9 +470,14 @@ async function unlockAdminAccess(){
 }
 function lockAdminAccess(){
  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+ sessionStorage.removeItem(MEMBER_SESSION_KEY);
  sessionStorage.removeItem(OWNER_LINK_SESSION_KEY);
+ memberRoleUnlocked=false;
+ const moderatorTab=document.getElementById('navMemberManage');
+ if(moderatorTab)moderatorTab.hidden=true;
  document.getElementById('adminPasswordInput').value='';
  document.getElementById('adminAccessStatus').textContent='Доступ закрыт.';
+ if(document.getElementById('memberManage')?.classList.contains('active'))showPage('members',document.querySelector('.nav-members'));
 }
 
 let moderators = [];
@@ -559,6 +564,7 @@ async function loadPublicMembers(){
   familyMembers=data;
   await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));
   document.getElementById('publicMemberListCard').hidden=false;
+  document.getElementById('publicMemberListCard').dataset.loaded='1';
   renderPublicMembers();
   status.textContent='✓ Состав семьи загружен.';
  }catch(error){status.textContent='Ошибка: '+error.message;}
@@ -757,6 +763,7 @@ function openFamilyMembers(){showPage('members',document.querySelector('.nav-mem
 
 const ACTIVE_PAGE_KEY='soprano_active_page';
 function showPage(id,button){
+ if(id==='memberManage'&&!memberRoleUnlocked){id='members';button=document.querySelector('.nav-members');}
  const page=document.getElementById(id);
  if(!page)return;
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -764,6 +771,7 @@ function showPage(id,button){
  page.classList.add('active');
  if(button)button.classList.add('selected');
  sessionStorage.setItem(ACTIVE_PAGE_KEY,id);
+ if(id==='members'&&!document.getElementById('publicMemberListCard').dataset.loaded)loadPublicMembers();
 }
 function restoreActivePage(){
  const saved=sessionStorage.getItem(ACTIVE_PAGE_KEY);
