@@ -465,14 +465,8 @@ async function unlockAdminAccess(){
   const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
   if(!response.ok)throw new Error(result.error||'Неверный пароль или ошибка доступа');
   sessionStorage.setItem(ADMIN_SESSION_KEY,password);
-  saveMemberPassword(password);
-  memberRoleUnlocked=true;
-  const moderatorTab=document.getElementById('navMemberManage');
-  if(moderatorTab)moderatorTab.hidden=false;
-  const moderatorLogin=document.getElementById('moderatorLoginButton');
-  if(moderatorLogin)moderatorLogin.textContent='✓ ДОСТУП МОДЕРАТОРА';
   document.getElementById('adminPasswordInput').value='';
-  status.textContent='✓ Доступ подтверждён. Вкладка «Добавить участника» уже доступна.';
+  status.textContent='✓ Доступ подтверждён. Теперь пароль не нужно вводить в других разделах.';
  }catch(error){status.textContent='Ошибка: '+error.message;}
 }
 function lockAdminAccess(){
@@ -536,7 +530,7 @@ async function unlockMemberManagement(){
  }
  const response=await fetch(API+'/api/member-management/verify',{headers:{'X-Member-Management-Password':password}});
  const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
- if(!response.ok){sessionStorage.removeItem(MEMBER_SESSION_KEY);localStorage.removeItem(MEMBER_SESSION_KEY);throw new Error(result.error||'Неверный пароль модератора');}
+ if(!response.ok){sessionStorage.removeItem(MEMBER_SESSION_KEY);throw new Error(result.error||'Неверный пароль модератора');}
  sessionStorage.setItem(MEMBER_SESSION_KEY,password);
  return true;
 }
