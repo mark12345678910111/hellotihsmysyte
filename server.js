@@ -908,14 +908,14 @@ app.post("/vk/callback", async (req, res) => {
         const sopranchikMatch = normalizedText.match(/^сопранчик(?:[!,.?;:]?)(?:\s+(.*))?$/i);
         if (sopranchikMatch) {
           const request = (sopranchikMatch[1] || "").trim().replace(/[!?.,]+$/g, "").toLowerCase();
-          const promotionMatch = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(?:\[id(\d+)\|[^\]]+\]|@(?:id)?(\d+)(?:\s*\([^)]*\))?)\s+(\d{1,2})\s*$/i);
+          const promotionMatch = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s*$/i);
           if (request.startsWith("повысить")) {
             if (peerId !== 2000000001) {
               await sendVkMessage(peerId, "⛔ Команда повышения доступна только в семейной беседе.");
               return res.send("ok");
             }
             if (!promotionMatch) {
-              await sendVkMessage(peerId, "♛ Формат команды: сопранчик повысить @упоминание 5\nУкажи участника через @ и конкретный новый ранг от 1 до 10.");
+              await sendVkMessage(peerId, "♛ Формат команды: сопранчик повысить ник 5 или сопранчик повысить @упоминание 5\nУкажи точный ник из состава семьи или упоминание и новый ранг от 1 до 10.");
               return res.send("ok");
             }
             const callerModerators = await supabaseRequest(
@@ -926,22 +926,24 @@ app.post("/vk/callback", async (req, res) => {
               await sendVkMessage(peerId, "⛔ Повышать ранг могут только привязанные модераторы.");
               return res.send("ok");
             }
-            const targetVkId = Number(promotionMatch[1] || promotionMatch[2]);
-            const newRank = Number(promotionMatch[3]);
-            if (!Number.isSafeInteger(targetVkId) || targetVkId <= 0 || !Number.isInteger(newRank) || newRank < 1 || newRank > 10) {
-              await sendVkMessage(peerId, "⛔ Проверь @упоминание и укажи ранг от 1 до 10.");
+            const targetSpecifier = promotionMatch[1].trim();
+            const mentionMatch = targetSpecifier.match(/^\\[id(\\d+)\\|[^\\]]+\\]$|^@(?:id)?(\\d+)(?:\\s*\\([^)]*\\))?$/i);
+            const targetVkId = mentionMatch ? Number(mentionMatch[1] || mentionMatch[2]) : null;
+            const newRank = Number(promotionMatch[2]);
+            if ((mentionMatch && (!Number.isSafeInteger(targetVkId) || targetVkId <= 0)) || !Number.isInteger(newRank) || newRank < 1 || newRank > 10) {
+              await sendVkMessage(peerId, "⛔ Проверь ник или @упоминание и укажи ранг от 1 до 10.");
               return res.send("ok");
             }
             const targets = await supabaseRequest(
               "family_members",
-              "?vk_id=eq." + targetVkId + "&select=id,nickname,rank,vk_id"
+              (mentionMatch ? "?vk_id=eq." + targetVkId : "?nickname=eq." + encodeURIComponent(targetSpecifier)) + "&select=id,nickname,rank,vk_id"
             );
             if (!targets.length) {
-              await sendVkMessage(peerId, "⛔ Этот человек не найден в составе семьи на сайте. Сначала добавь его в состав и укажи VK ID.");
+              await sendVkMessage(peerId, "⛔ Участник не найден в составе семьи на сайте. Проверь точность ника или упоминания.");
               return res.send("ok");
             }
             if (targets.length > 1) {
-              await sendVkMessage(peerId, "⛔ Для этого VK ID найдено несколько записей. Проверь состав семьи на сайте.");
+              await sendVkMessage(peerId, "⛔ Найдено несколько участников с таким значением. Укажи точный ник или @упоминание.");
               return res.send("ok");
             }
             const target = targets[0];
@@ -958,9 +960,10 @@ app.post("/vk/callback", async (req, res) => {
                 body: JSON.stringify({ rank: newRank })
               }
             );
+            const targetLabel = target.vk_id ? "[id" + target.vk_id + "|" + target.nickname + "]" : target.nickname;
             await sendVkMessage(
               peerId,
-              "♛ [id" + targetVkId + "|" + target.nickname + "] повышен с " + target.rank + " на " + newRank + " ранг!\n✓ Ранг на сайте SOPRANO CONTROL обновлён."
+              "♛ " + targetLabel + " повышен с " + target.rank + " на " + newRank + " ранг!\n✓ Ранг на сайте SOPRANO CONTROL обновлён."
             );
             return res.send("ok");
           } else if (request === "устав") {
@@ -1010,7 +1013,7 @@ app.post("/vk/callback", async (req, res) => {
               "Снять мут с участника.\n\n" +
               "━━━━━━━━━━━━━━━━━━\n" +
               "♛ ПОВЫШЕНИЕ РАНГА\n" +
-              "сопранчик повысить @упоминание 5\n" +
+              "сопранчик повысить ник 5 или @упоминание 5\n" +
               "Повысить участника до указанного ранга (от 1 до 10).\n\n" +
               "━━━━━━━━━━━━━━━━━━\n" +
               "⏱ ФОРМАТ ВРЕМЕНИ\n" +
