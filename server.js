@@ -298,7 +298,23 @@ async function handleTelegramGroupMessage(message) {
   if (command === "/start" || command === "/help" || command === "/chatid" || command === "/id") {
     if (command === "/start") return sendTelegramMessage(chatId, "♛ SOPRANO CONTROL на связи!\nДобро пожаловать в семью Soprano. Напиши /help.");
     if (command === "/chatid") return sendTelegramMessage(chatId, "ID этого чата: " + chatId);
-    if (command === "/id") return sendTelegramMessage(chatId, "Твой Telegram ID: " + senderId);
+    if (command === "/id") {
+      const username = message.from.username ? "@" + String(message.from.username).replace(/^@/, "") : "не задан";
+      try {
+        const members = await supabaseRequest("family_members", "?telegram_id=eq." + senderId + "&select=id,nickname,telegram_id,telegram_username");
+        const moderators = await supabaseRequest("moderators", "?telegram_id=eq." + senderId + "&select=id,telegram_id,telegram_username");
+        const memberInfo = members.length
+          ? "Запись участника: " + members.map(m => m.nickname + " (username в БД: " + (m.telegram_username || "пусто") + ")").join(", ")
+          : "Запись участника по этому ID не найдена.";
+        const moderatorInfo = moderators.length
+          ? "Запись модератора найдена (username в БД: " + (moderators[0].telegram_username || "пусто") + ")."
+          : "Запись модератора по этому ID не найдена.";
+        return sendTelegramMessage(chatId, "Твой Telegram ID: " + senderId + "\nТвой username: " + username + "\n\n" + memberInfo + "\n" + moderatorInfo);
+      } catch (error) {
+        console.error("Telegram /id diagnostic failed:", error.message);
+        return sendTelegramMessage(chatId, "Твой Telegram ID: " + senderId + "\nUsername: " + username + "\nОшибка проверки базы: " + error.message);
+      }
+    }
     return sendTelegramMessage(chatId,
       "♛ СОПРАНЧИК — КОМАНДЫ ♛\n\n" +
       "/mute 15m Ник Причина — мут на 15 минут\n" +
