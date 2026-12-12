@@ -263,8 +263,19 @@ async function handleTelegramGroupMessage(message) {
     );
   }
 
+  // /link принимается и в личном чате с ботом, и в семейной группе.
+  const linkParts = text.split(/\\s+/);
+  if (linkParts[0].toLowerCase() === "/link" && linkParts.length === 2 && /^[a-f0-9]{8}$/i.test(linkParts[1])) {
+    const code = linkParts[1].toLowerCase();
+    const requests = await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&used_at=is.null&telegram_id=is.null&select=code");
+    if (!requests.length) return sendTelegramMessage(chatId, "Код не найден, истёк или уже использован. Создай новый код на сайте.");
+    const updated = await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&telegram_id=is.null&used_at=is.null", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ telegram_id: senderId }) });
+    if (!updated || !updated.length) return sendTelegramMessage(chatId, "Этот код уже использован. Создай новый код на сайте.");
+    return sendTelegramMessage(chatId, "✅ Запрос на привязку Telegram получен! ♛ Владелец сайта должен подтвердить его в разделе заявок.");
+  }
+
   if (!isFamilyGroup) {
-    if (normalized.startsWith("сопранчик") || command === "/mute" || command === "/unmute" || /^привязка\s+/i.test(text)) {
+    if (normalized.startsWith("сопранчик") || command === "/mute" || command === "/unmute" || text.toLowerCase().startsWith("привязка ")) {
       await sendTelegramMessage(chatId, "⛔ Команды семьи работают только в основной Telegram-группе.");
     }
     return;
@@ -340,18 +351,6 @@ async function handleTelegramGroupMessage(message) {
       body: JSON.stringify({ telegram_id: targetId, reason, expires_at: expiresAt })
     });
     return sendTelegramMessage(chatId, "🔇 «" + target.nickname + "» получил мут на " + duration + " мин.\nПричина: " + reason);
-  }
-
-  const link = text.match(/^(?:\/link\s+|привязка\s+)([a-f0-9]{8})$/i);
-  if (link) {
-    const code = link[1].toLowerCase();
-    const requests = await supabaseRequest("moderator_link_codes",
-      "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&used_at=is.null&telegram_id=is.null&select=code");
-    if (!requests.length) return sendTelegramMessage(chatId, "Код не найден, уже использован или срок его действия истёк. Создай новый код на сайте и отправь /link КОД.");
-    await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&telegram_id=is.null&used_at=is.null", {
-      method: "PATCH", body: JSON.stringify({ telegram_id: senderId })
-    });
-    return sendTelegramMessage(chatId, "Запрос на привязку Telegram получен! ♛ Владелец сайта должен подтвердить его.");
   }
 
   const promotion = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s*$/i);
