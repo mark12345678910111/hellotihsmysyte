@@ -198,6 +198,41 @@ app.get("/api/avatars", async (req, res) => {
   }
 });
 
+// Telegram profile photos are proxied so the bot token never reaches the browser.
+const telegramAvatarCache = new Map();
+app.get("/api/telegram-avatars/:id", async (req, res) => {
+  try {
+    const id = String(req.params.id || "");
+    if (!/^\d{1,20}$/.test(id) || !TELEGRAM_BOT_TOKEN) return res.sendStatus(404);
+    const now = Date.now();
+    let cached = telegramAvatarCache.get(id);
+    if (!cached || cached.expiresAt <= now) {
+      const photosResponse = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/getUserProfilePhotos?user_id=" + encodeURIComponent(id) + "&limit=1");
+      const photosResult = await photosResponse.json();
+      if (!photosResult.ok || !photosResult.result?.photos?.length) {
+        telegramAvatarCache.set(id, { missing: true, expiresAt: now + 2 * 60 * 1000 });
+        return res.sendStatus(404);
+      }
+      const sizes = photosResult.result.photos[0];
+      const photo = sizes[sizes.length - 1];
+      const fileResponse = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/getFile?file_id=" + encodeURIComponent(photo.file_id));
+      const fileResult = await fileResponse.json();
+      if (!fileResult.ok || !fileResult.result?.file_path) return res.sendStatus(404);
+      const imageResponse = await fetch("https://api.telegram.org/file/bot" + TELEGRAM_BOT_TOKEN + "/" + fileResult.result.file_path);
+      if (!imageResponse.ok) return res.sendStatus(404);
+      cached = { data: Buffer.from(await imageResponse.arrayBuffer()), type: imageResponse.headers.get("content-type") || "image/jpeg", expiresAt: now + 10 * 60 * 1000 };
+      telegramAvatarCache.set(id, cached);
+    }
+    if (cached.missing) return res.sendStatus(404);
+    res.setHeader("Content-Type", cached.type);
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.send(cached.data);
+  } catch (error) {
+    console.error("Telegram avatar error:", error);
+    res.sendStatus(502);
+  }
+});
+
 // Telegram Bot API
 async function sendTelegramMessage(chatId, text, options = {}) {
   if (!TELEGRAM_BOT_TOKEN) throw new Error("Telegram bot token is not configured");
