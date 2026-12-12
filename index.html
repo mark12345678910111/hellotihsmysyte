@@ -199,8 +199,8 @@ body.telegram-mode #platformSwitch{color:#d7f2ff!important}
 <nav>
 <button id="platformSwitch" type="button" onclick="togglePlatformMode()" aria-label="Переключить режим платформы">TG</button>
 <button class="nav-left" onclick="showPage('news',this)">▣ Новости</button>
-<button class="nav-left nav-members vk-only" onclick="showPage('members',this)">♟ Состав семьи</button>
-<button id="navMemberManage" class="nav-left vk-only" hidden onclick="showPage('memberManage',this)">＋ Добавить участника</button>
+<button class="nav-left nav-members" onclick="showPage('members',this)">♟ Состав семьи</button>
+<button id="navMemberManage" class="nav-left" hidden onclick="showPage('memberManage',this)">＋ Добавить участника</button>
 <button class="selected nav-home" onclick="showPage('home',this)">⌂ Главная</button>
 <button class="nav-right vk-only" onclick="showPage('admin',this)">♜ Модераторы</button>
 <button class="nav-right platform-link" onclick="showPage('vk',this)">◈ VK</button>
@@ -1163,6 +1163,9 @@ function setPlatformModeContent(telegram){
   :'Отправка объявления напрямую в семейную беседу VK. Для публикации нужен отдельный пароль рангов 9–10.';
  if(publishButton)publishButton.textContent=telegram?'♛ ОПУБЛИКОВАТЬ В TELEGRAM':'♛ ОПУБЛИКОВАТЬ В БЕСЕДУ VK';
  localStorage.setItem(PLATFORM_MODE_KEY,telegram?'telegram':'vk');
+ // Refresh profile links and avatars for the selected platform.
+ if(document.getElementById('publicMemberListCard')?.dataset.loaded==='1')renderPublicMembers();
+ if(document.getElementById('memberListCard')?.hidden===false)renderMembers();
  // Управление составом и модераторами доступно в обоих режимах.
 }
 async function applyPlatformMode(mode,animate=true){
