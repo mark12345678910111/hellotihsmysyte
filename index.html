@@ -554,6 +554,26 @@ async function unlockMemberRole(){
   status.textContent='✓ Доступ модератора подтверждён. Появилась вкладка «Добавить участника».';
  }catch(error){status.textContent='Ошибка входа: '+error.message;}
 }
+async function restoreMemberRole(){
+ const password=memberPassword();
+ if(!password)return false;
+ try{
+  await unlockMemberManagement();
+  memberRoleUnlocked=true;
+  const tab=document.getElementById('navMemberManage');
+  if(tab)tab.hidden=false;
+  const login=document.getElementById('moderatorLoginButton');
+  if(login)login.textContent='✓ ДОСТУП МОДЕРАТОРА';
+  const status=document.getElementById('publicMemberStatus');
+  if(status)status.textContent='✓ Доступ модератора восстановлен.';
+  return true;
+ }catch(error){
+  memberRoleUnlocked=false;
+  const tab=document.getElementById('navMemberManage');
+  if(tab)tab.hidden=true;
+  return false;
+ }
+}
 async function loadPublicMembers(){
  const status=document.getElementById('publicMemberStatus');
  status.textContent='Загружаем состав...';
@@ -1225,8 +1245,11 @@ function togglePlatformMode(){
 }
 applyPlatformMode(localStorage.getItem(PLATFORM_MODE_KEY)==='telegram'?'telegram':'vk',false);
 
-// Восстанавливаем открытую вкладку после обновления страницы.
-restoreActivePage();
+// Восстанавливаем доступ модератора из текущей сессии до возврата на сохранённую вкладку.
+(async()=>{
+ await restoreMemberRole();
+ restoreActivePage();
+})();
 
 // Публикация объявления в выбранную платформу
 async function publishAnnouncement(){
