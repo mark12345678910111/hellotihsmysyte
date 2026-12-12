@@ -431,8 +431,9 @@ const API = 'https://hellotihsmysyte.onrender.com';
 
 // Единый пароль администратора хранится только в sessionStorage текущей вкладки.
 const ADMIN_SESSION_KEY = 'soprano_admin_session_password';
+const MEMBER_SESSION_KEY = 'soprano_member_management_password';
 function adminPassword(){ return sessionStorage.getItem(ADMIN_SESSION_KEY) || ''; }
-function memberPassword(){ return adminPassword(); }
+function memberPassword(){ return sessionStorage.getItem(MEMBER_SESSION_KEY) || ''; }
 function moderatorPassword(){ return adminPassword(); }
 
 async function unlockAdminAccess(){
@@ -499,11 +500,22 @@ function createProfileAvatar(vkId,nickname){
 }
 
 
+async function unlockMemberManagement(){
+ let password=memberPassword();
+ if(!password){
+  password=window.prompt('Введи отдельный пароль модератора для управления составом:')||'';
+  if(!password)return false;
+ }
+ const response=await fetch(API+'/api/member-management/verify',{headers:{'X-Member-Management-Password':password}});
+ const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
+ if(!response.ok){sessionStorage.removeItem(MEMBER_SESSION_KEY);throw new Error(result.error||'Неверный пароль модератора');}
+ sessionStorage.setItem(MEMBER_SESSION_KEY,password);
+ return true;
+}
 async function memberRequest(path,options={}){
- const response=await fetch(API+path,{
-  ...options,
-  headers:{'Content-Type':'application/json','X-Announce-Password':memberPassword(),...(options.headers||{})}
- });
+ const isMutes=path.startsWith('/api/mutes');
+ const headers={'Content-Type':'application/json',...(isMutes?{'X-Announce-Password':adminPassword()}:{'X-Member-Management-Password':memberPassword()}),...(options.headers||{})};
+ const response=await fetch(API+path,{...options,headers});
  const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
  if(!response.ok)throw new Error(result.error||'Ошибка запроса');
  return result;
@@ -511,8 +523,11 @@ async function memberRequest(path,options={}){
 
 async function loadMembers(){
  const status=document.getElementById('memberStatus');
- status.textContent='Загружаем состав семьи...';
+ status.textContent='Проверяем доступ модератора...';
  try{
+  const unlocked=await unlockMemberManagement();
+  if(!unlocked){status.textContent='Ввод пароля отменён.';return;}
+  status.textContent='Загружаем состав семьи...';
   const results=await Promise.all([memberRequest('/api/members'),memberRequest('/api/mutes')]);
   familyMembers=results[0];familyMutes=results[1];
   await loadVkAvatars(familyMembers.map(m=>m.vk_id).filter(Boolean));
