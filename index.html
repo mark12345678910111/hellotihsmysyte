@@ -138,8 +138,18 @@ body{transition:background .55s ease,color .45s ease}
 header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:background-color .45s ease,border-color .45s ease,color .45s ease,box-shadow .45s ease,text-shadow .45s ease}
 #platformSwitch.switch-animate{animation:platformSwitchFlip .62s cubic-bezier(.2,.8,.2,1)}
 @keyframes platformSwitchFlip{0%{transform:translateY(-50%) rotateY(0) scale(1)}45%{transform:translateY(-50%) rotateY(180deg) scale(1.18)}100%{transform:translateY(-50%) rotateY(360deg) scale(1)}}
-body.mode-transition::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;background:radial-gradient(circle at 8% 50%,#42b9ff55,transparent 36%),linear-gradient(110deg,transparent 25%,#42b9ff22 50%,transparent 75%);animation:platformModeSweep .68s ease-out both}
-@keyframes platformModeSweep{0%{opacity:0;transform:translateX(-18%)}25%{opacity:1}100%{opacity:0;transform:translateX(18%)}}
+body.mode-transition{--mode-flash:#a020f0}
+body.telegram-mode.mode-transition{--mode-flash:#42b9ff}
+body.mode-transition::after{content:'♛ SOPRANO CONTROL';position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:none;background:transparent;color:var(--mode-flash);font-family:Georgia,serif;font-size:clamp(28px,7vw,76px);font-weight:900;letter-spacing:clamp(2px,1vw,10px);text-align:center;white-space:nowrap;text-shadow:0 0 8px var(--mode-flash),0 0 22px var(--mode-flash),0 0 48px var(--mode-flash);animation:sopranoModeLogo 1.15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sopranoModeLogo{
+ 0%{opacity:0;transform:scale(.12);filter:brightness(.5)}
+ 18%{opacity:1;transform:scale(1.12);filter:brightness(2)}
+ 30%{opacity:.35;transform:scale(1.02);filter:brightness(.8)}
+ 42%{opacity:1;transform:scale(1.04);filter:brightness(2.2)}
+ 58%{opacity:.55;transform:scale(1.01);filter:brightness(1)}
+ 72%{opacity:1;transform:scale(1);filter:brightness(1.8)}
+ 100%{opacity:0;transform:scale(1.45);filter:brightness(1)}
+}
 @media(prefers-reduced-motion:reduce){body,header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:none!important}#platformSwitch.switch-animate,body.mode-transition::after{animation:none!important}}
 @media(max-width:760px){#platformSwitch{left:8px;height:40px;min-width:40px;flex:0 0 40px}}
 </style>
