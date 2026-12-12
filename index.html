@@ -517,25 +517,27 @@ function renderMembers(){
  const list=document.getElementById('memberList');
  if(!list)return;
  list.innerHTML='';
+ const telegramMode=document.body.classList.contains('telegram-mode');
  const query=(document.getElementById('memberSearch')?.value||'').trim().toLowerCase();
  const filtered=familyMembers.filter(m=>m.nickname.toLowerCase().includes(query));
  if(!filtered.length){list.textContent=query?'Ничего не найдено.':'Список пока пуст. Добавь первого участника выше.';return;}
  filtered.forEach(m=>{
-  const item=document.createElement('div');item.className='moderator-item';
+  const item=document.createElement('div');item.className='moderator-item member-profile';
   const info=document.createElement('div');info.className='moderator-info';
   const name=document.createElement('strong');name.textContent=m.nickname;
   const rank=document.createElement('div');rank.className='rank';rank.textContent='Ранг '+m.rank;
-  const vk=document.createElement('div');vk.className='muted';vk.textContent=m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан';
-  info.append(name,rank,vk);
-  if(m.vk_id){const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.title='Открыть профиль VK';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);}else{item.append(createProfileAvatar(m.vk_id,m.nickname));}
-  if(m.vk_id){
+  const platformId=telegramMode?m.telegram_id:m.vk_id;
+  const idLine=document.createElement('div');idLine.className='muted';
+  idLine.textContent=telegramMode?(m.telegram_id?'Telegram ID: '+m.telegram_id:'Telegram ID не указан'):(m.vk_id?'VK ID: '+m.vk_id:'VK ID не указан');
+  info.append(name,rank,idLine);
+  if(!telegramMode&&m.vk_id){
+   const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);
    const vkLabel=document.createElement('div');vkLabel.className='profile-vk-name';
    const vkCaption=document.createElement('span');vkCaption.textContent='ВКонтакте';
    const vkName=document.createElement('strong');vkName.textContent=vkProfileNames[String(m.vk_id)]?.name||'Имя не указано';
-   vkLabel.append(vkCaption,vkName);const vkLink=document.createElement('a');vkLink.className='profile-vk-link';vkLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);vkLink.target='_blank';vkLink.rel='noopener noreferrer';vkLink.title='Открыть профиль VK';vkLink.append(vkLabel);item.append(vkLink);
-  }
-  item.classList.add('member-profile');
-  const activeMute=m.vk_id?familyMutes.find(x=>String(x.vk_id)===String(m.vk_id)):null;
+   vkLabel.append(vkCaption,vkName);const vkLink=document.createElement('a');vkLink.className='profile-vk-link';vkLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);vkLink.target='_blank';vkLink.rel='noopener noreferrer';vkLink.append(vkLabel);item.append(vkLink);
+  } else item.append(createProfileAvatar(null,m.nickname));
+  const activeMute=platformId?familyMutes.find(x=>String(telegramMode?x.telegram_id:x.vk_id)===String(platformId)):null;
   if(activeMute){
    const muted=document.createElement('div');muted.className='rank';muted.textContent='🔇 ЗАМЬЮЧЕН ДО '+new Date(activeMute.expires_at).toLocaleString('ru-RU');info.append(muted);
    if(activeMute.reason){const why=document.createElement('div');why.className='muted';why.textContent='Причина мута: '+activeMute.reason;info.append(why);}
@@ -544,12 +546,8 @@ function renderMembers(){
   const edit=document.createElement('button');edit.textContent='Изменить';edit.onclick=()=>startMemberEdit(m.id);
   const remove=document.createElement('button');remove.textContent='Исключить';remove.className='delete';remove.onclick=()=>deleteMember(m.id);
   actions.append(edit,remove);
-  if(activeMute){
-   const unmute=document.createElement('button');unmute.textContent='🔊 Размьютить';unmute.className='delete';unmute.onclick=()=>removeMemberMute(m.vk_id);actions.append(unmute);
-  }
-  if(!m.vk_id){
-   const hint=document.createElement('div');hint.className='muted';hint.textContent='Чтобы управлять мутом, сначала укажи VK ID участника.';actions.append(hint);
-  }
+  if(activeMute){const unmute=document.createElement('button');unmute.textContent='🔊 Размьютить';unmute.className='delete';unmute.onclick=()=>removeMemberMute(platformId,telegramMode?'telegram':'vk');actions.append(unmute);}
+  if(!platformId){const hint=document.createElement('div');hint.className='muted';hint.textContent=telegramMode?'Для Telegram-модерации укажи Telegram ID участника.':'Для VK-модерации укажи VK ID участника.';actions.append(hint);}
   item.append(info,actions);list.append(item);
  });
 }
@@ -622,27 +620,27 @@ function closeModerationModal(){
  document.getElementById('muteModal').hidden=true;
 }
 function renderModerationModal(){
- const list=document.getElementById('muteModalList');
- list.innerHTML='';
- familyMembers.filter(m=>m.vk_id).forEach(m=>{
+ const list=document.getElementById('muteModalList');list.innerHTML='';
+ const telegramMode=document.body.classList.contains('telegram-mode');
+ const field=telegramMode?'telegram_id':'vk_id';
+ familyMembers.filter(m=>m[field]).forEach(m=>{
+  const targetId=m[field];
   const entry=document.createElement('div');entry.className='moderation-entry';
-  const name=document.createElement('strong');name.textContent=m.nickname+' · VK ID '+m.vk_id;
-  entry.append(name);
-  const active=familyMutes.find(x=>String(x.vk_id)===String(m.vk_id));
+  const name=document.createElement('strong');name.textContent=m.nickname+' · '+(telegramMode?'Telegram ID ':'VK ID ')+targetId;entry.append(name);
+  const active=familyMutes.find(x=>String(x[field])===String(targetId));
   if(active){
    const status=document.createElement('div');status.className='rank';status.textContent='Мут до '+new Date(active.expires_at).toLocaleString('ru-RU');entry.append(status);
-   const remove=document.createElement('button');remove.textContent='Снять мут';remove.className='delete';remove.onclick=()=>removeMemberMute(m.vk_id);entry.append(remove);
+   const remove=document.createElement('button');remove.textContent='Снять мут';remove.className='delete';remove.onclick=()=>removeMemberMute(targetId,telegramMode?'telegram':'vk');entry.append(remove);
   }else{
    const duration=document.createElement('select');[['15','15 минут'],['60','1 час'],['1440','24 часа'],['10080','7 дней']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;duration.append(o);});
    const reason=document.createElement('input');reason.placeholder='Причина мута';reason.maxLength=300;
-   const give=document.createElement('button');give.textContent='🔇 Выдать мут';give.onclick=()=>giveMemberMute(m.vk_id,duration.value,reason.value,give);
+   const give=document.createElement('button');give.textContent='🔇 Выдать мут';give.onclick=()=>giveMemberMute(targetId,duration.value,reason.value,give,telegramMode?'telegram':'vk');
    entry.append(duration,reason,give);
   }
   list.append(entry);
  });
- if(!list.children.length)list.textContent='Нет участников с указанным VK ID.';
+ if(!list.children.length)list.textContent=telegramMode?'Нет участников с Telegram ID.':'Нет участников с VK ID.';
 }
-
 async function deleteMember(id){
  const m=familyMembers.find(x=>x.id===id);
  if(!m||!confirm('Исключить '+m.nickname+' из состава семьи?'))return;
@@ -1005,21 +1003,21 @@ async function rejectLink(code){
 
 
 // Муты прямо из карточки участника
-async function giveMemberMute(vkId,duration,reason,button){
+async function giveMemberMute(targetId,duration,reason,button,platform='vk'){
  if(!adminPassword()){document.getElementById('memberStatus').textContent='Сначала подтверди пароль во вкладке «Доступ».';return;}
  if(!confirm('Выдать мут этому участнику?'))return;
  button.disabled=true;
  try{
-  await memberRequest('/api/mutes',{method:'POST',body:JSON.stringify({vk_id:Number(vkId),duration_minutes:Number(duration),reason})});
+  await memberRequest('/api/mutes',{method:'POST',body:JSON.stringify({[platform==='telegram'?'telegram_id':'vk_id']:Number(targetId),platform,duration_minutes:Number(duration),reason})});
   await refreshMembers();
   if(!document.getElementById('muteModal').hidden)renderModerationModal('mute');
   document.getElementById('memberStatus').textContent='✓ Мут выдан участнику.';
  }catch(error){document.getElementById('memberStatus').textContent='Ошибка: '+error.message;button.disabled=false;}
 }
-async function removeMemberMute(vkId){
+async function removeMemberMute(targetId,platform='vk'){
  if(!confirm('Снять мут с этого участника?'))return;
  try{
-  await memberRequest('/api/mutes/'+vkId,{method:'DELETE'});
+  await memberRequest('/api/mutes/'+targetId+'?platform='+platform,{method:'DELETE'});
   await refreshMembers();
   if(!document.getElementById('muteModal').hidden)renderModerationModal('mute');
   document.getElementById('memberStatus').textContent='✓ Мут снят.';
@@ -1050,8 +1048,7 @@ function setPlatformModeContent(telegram){
   :'Отправка объявления напрямую в семейную беседу VK. Для публикации нужен отдельный пароль рангов 9–10.';
  if(publishButton)publishButton.textContent=telegram?'♛ ОПУБЛИКОВАТЬ В TELEGRAM':'♛ ОПУБЛИКОВАТЬ В БЕСЕДУ VK';
  localStorage.setItem(PLATFORM_MODE_KEY,telegram?'telegram':'vk');
- const current=sessionStorage.getItem(ACTIVE_PAGE_KEY)||'home';
- if(telegram&&(current==='members'||current==='admin'||current==='access'))showPage('home',document.querySelector('nav .nav-home'));
+ // Управление составом и модераторами доступно в обоих режимах.
 }
 async function applyPlatformMode(mode,animate=true){
  const telegram=mode==='telegram';
