@@ -13,7 +13,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Content-Type, X-Announce-Password, X-News-Password, X-Link-Owner-Password"
+      "Content-Type, X-Announce-Password, X-News-Password, X-Link-Owner-Password, X-Member-Management-Password"
     );
     res.setHeader(
       "Access-Control-Allow-Methods",
