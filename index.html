@@ -579,6 +579,7 @@ function openAddMember(){
  document.getElementById('memberNickname').value='';
  document.getElementById('memberRank').value='1';
  document.getElementById('memberVkId').value='';
+ document.getElementById('memberTelegramId').value='';
  document.getElementById('memberEditorTitle').textContent='Добавить участника';
  document.getElementById('saveMemberButton').textContent='＋ ДОБАВИТЬ УЧАСТНИКА';
  document.getElementById('cancelMemberButton').style.display='none';
@@ -592,6 +593,7 @@ function startMemberEdit(id){
  document.getElementById('memberNickname').value=m.nickname;
  document.getElementById('memberRank').value=String(m.rank);
  document.getElementById('memberVkId').value=m.vk_id||'';
+ document.getElementById('memberTelegramId').value=m.telegram_id||'';
  document.getElementById('memberEditorTitle').textContent='Изменить участника';
  document.getElementById('saveMemberButton').textContent='СОХРАНИТЬ ИЗМЕНЕНИЯ';
  document.getElementById('cancelMemberButton').style.display='inline-block';
@@ -754,11 +756,12 @@ function renderModerators(){
   rank.className='rank';
   rank.textContent=m.rank+' ранг';
 
+  const telegramMode=document.body.classList.contains('telegram-mode');
   const vk=document.createElement('div');
   vk.className='muted';
-  vk.textContent=m.vk_id
-   ? 'VK ID: '+m.vk_id
-   : 'VK ID пока не привязан';
+  vk.textContent=telegramMode
+   ?(m.telegram_id?'Telegram ID: '+m.telegram_id:'Telegram ID пока не привязан')
+   :(m.vk_id?'VK ID: '+m.vk_id:'VK ID пока не привязан');
 
   info.append(name,rank,vk);
   if(m.vk_id){const avatarLink=document.createElement('a');avatarLink.className='profile-avatar-link';avatarLink.href='https://vk.com/id'+encodeURIComponent(m.vk_id);avatarLink.target='_blank';avatarLink.rel='noopener noreferrer';avatarLink.title='Открыть профиль VK';avatarLink.append(createProfileAvatar(m.vk_id,m.nickname));item.append(avatarLink);}else{item.append(createProfileAvatar(m.vk_id,m.nickname));}
@@ -778,7 +781,7 @@ function renderModerators(){
   edit.onclick=()=>startEdit(m.id);
 
   const link=document.createElement('button');
-  link.textContent=m.vk_id ? 'Создать новый код' : 'Привязать VK';
+  link.textContent=(document.body.classList.contains('telegram-mode')?m.telegram_id:m.vk_id) ? 'Создать новый код' : (document.body.classList.contains('telegram-mode')?'Привязать Telegram':'Привязать VK');
   link.onclick=()=>createLinkCode(m.id);
 
   const remove=document.createElement('button');
