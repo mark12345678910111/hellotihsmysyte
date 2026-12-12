@@ -240,7 +240,7 @@ async function sendTelegramChunks(chatId, text) {
 async function handleTelegramGroupMessage(message) {
   if (!message || !message.chat || !message.from || message.from.is_bot || !message.text) return;
   const chatId = message.chat.id;
-  const text = message.text.trim();
+  const text = message.text.trim().replace(/^\/(mute|unmute|start|help|id|chatid)@[A-Za-z0-9_]+/i, "/$1");
   const senderId = Number(message.from.id);
   const isFamilyGroup = TELEGRAM_CHAT_ID && String(chatId) === String(TELEGRAM_CHAT_ID);
   const normalized = text.toLowerCase().replace(/ё/g, "е").trim();
