@@ -512,7 +512,7 @@ app.get("/api/moderators", async (req, res) => {
   try {
     const data = await supabaseRequest(
       "moderators",
-      "?select=id,nickname,rank,created_at,vk_id,telegram_id&order=rank.desc,nickname.asc"
+      "?select=id,nickname,rank,created_at,vk_id,telegram_id,telegram_username&order=rank.desc,nickname.asc"
     );
 
     res.json(data);
@@ -819,7 +819,7 @@ app.get("/api/members", async (req, res) => {
   try {
     const data = await supabaseRequest(
       "family_members",
-      "?select=id,nickname,rank,vk_id,telegram_id,created_at&order=rank.desc,nickname.asc"
+      "?select=id,nickname,rank,vk_id,telegram_id,telegram_username,created_at&order=rank.desc,nickname.asc"
     );
     res.json(data);
   } catch (error) {
