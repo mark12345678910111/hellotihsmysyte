@@ -255,7 +255,7 @@ async function handleTelegramGroupMessage(message) {
       "/mute 15m Ник Причина — мут на 15 минут\n" +
       "/mute 2h Ник Причина — мут на 2 часа\n" +
       "/unmute Ник — снять мут\n" +
-      "сопранчик повысить Ник 5 ПАРОЛЬ — повысить ранг\n" +
+      "Повышение рангов через чат временно отключено.\n" +
       "сопранчик состав — список семьи\n" +
       "сопранчик устав — правила семьи\n" +
       "сопранчик help — эта справка\n\n" +
@@ -361,6 +361,7 @@ async function handleTelegramGroupMessage(message) {
 
   const promotion = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s+(\S+)\s*$/i);
   if (normalized.startsWith("сопранчик повысить")) {
+    return sendTelegramMessage(chatId, "⛔ Повышение рангов через Telegram временно отключено.");
     if (!promotion) return sendTelegramMessage(chatId, "Формат: сопранчик повысить игровой_ник 5 ПАРОЛЬ (ранг от 1 до 10). Пароль задаётся в Render: RANK_PROMOTION_PASSWORD.");
     if (!process.env.RANK_PROMOTION_PASSWORD) return sendTelegramMessage(chatId, "⛔ Выдача рангов отключена: администратор не настроил RANK_PROMOTION_PASSWORD в Render.");
     if (promotion[3] !== process.env.RANK_PROMOTION_PASSWORD) return sendTelegramMessage(chatId, "⛔ Неверный пароль выдачи рангов.");
@@ -1139,6 +1140,8 @@ app.post("/vk/callback", async (req, res) => {
           const request = (sopranchikMatch[1] || "").trim().replace(/[!?.,]+$/g, "").toLowerCase();
           const promotionMatch = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s+(\S+)\s*$/i);
           if (request.startsWith("повысить")) {
+            await sendVkMessage(peerId, "⛔ Повышение рангов через VK временно отключено.");
+            return res.send("ok");
             if (peerId !== 2000000001) {
               await sendVkMessage(peerId, "⛔ Команда повышения доступна только в семейной беседе.");
               return res.send("ok");
