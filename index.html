@@ -139,6 +139,7 @@ header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSw
 body.mode-transition::before{content:'';position:fixed;inset:0;z-index:9997;background:rgba(3,2,8,.84);opacity:1;pointer-events:none;backdrop-filter:blur(3px);transition:opacity .72s ease,backdrop-filter .72s ease}
 body.mode-transition.mode-reveal::before{opacity:0;backdrop-filter:blur(0)}
 body.mode-transition .logo{opacity:0!important}
+body.mode-transition.mode-reveal .logo{opacity:1!important;transition:opacity 1.15s ease!important}
 #platformSwitch.switch-animate{animation:platformButtonGlow .7s ease}
 @keyframes platformButtonGlow{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9);box-shadow:0 0 22px currentColor}}
 .mode-flight-logo{position:fixed;z-index:10000;display:flex;align-items:center;justify-content:center;margin:0;padding:0;white-space:nowrap;pointer-events:none;transform-origin:center center;font-weight:900;text-align:center;will-change:transform,opacity,font-size,color,text-shadow}
