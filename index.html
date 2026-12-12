@@ -1027,7 +1027,7 @@ async function applyPlatformMode(mode,animate=true){
   await waitForAnimation(flicker);
   setPlatformModeContent(telegram);
   await new Promise(resolve=>setTimeout(resolve,100));
-  const moveBack=clone.animate([{transform:centerTransform,fontSize:targetSize+'px',opacity:1},{transform:'translate(0,0) scale(1)',fontSize:baseSize+'px',opacity:1}],{duration:820,easing:'cubic-bezier(.2,.72,.25,1)',fill:'forwards'});
+  const moveBack=clone.animate([{transform:centerTransform,fontSize:targetSize+'px',opacity:1,filter:'brightness(1.25)'},{transform:'translate(0,0) scale(1)',fontSize:baseSize+'px',opacity:1,filter:'brightness(1)'}],{duration:1250,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});
   await waitForAnimation(moveBack);
   clone.remove();
   document.body.classList.add('mode-reveal');
