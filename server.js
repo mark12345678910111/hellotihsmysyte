@@ -776,8 +776,11 @@ app.put("/api/members/:id", checkModeratorPassword, async (req, res) => {
     const rank = Number(req.body.rank);
     const rawVkId = req.body.vk_id;
     const vkId = rawVkId === "" || rawVkId == null ? null : Number(rawVkId);
+    const rawTelegramId = req.body.telegram_id;
+    const telegramId = rawTelegramId === "" || rawTelegramId == null ? null : Number(rawTelegramId);
     if (!nickname || nickname.length > 50 || !Number.isInteger(rank) || rank < 1 || rank > 10 ||
-        (vkId !== null && (!Number.isSafeInteger(vkId) || vkId <= 0))) {
+        (vkId !== null && (!Number.isSafeInteger(vkId) || vkId <= 0)) ||
+        (telegramId !== null && (!Number.isSafeInteger(telegramId) || telegramId <= 0))) {
       return res.status(400).json({ error: "Проверь ник, ранг от 1 до 10 и VK ID" });
     }
     const data = await supabaseRequest("family_members", "?id=eq." + req.params.id, {
