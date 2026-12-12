@@ -431,7 +431,7 @@ app.get("/api/moderators", async (req, res) => {
   try {
     const data = await supabaseRequest(
       "moderators",
-      "?select=id,nickname,rank,created_at,vk_id&order=rank.desc,nickname.asc"
+      "?select=id,nickname,rank,created_at,vk_id,telegram_id&order=rank.desc,nickname.asc"
     );
 
     res.json(data);
@@ -614,7 +614,7 @@ app.get("/api/link-requests", checkLinkOwnerPassword, async (req, res) => {
   try {
     const requests = await supabaseRequest(
       "moderator_link_codes",
-      "?select=code,moderator_id,expires_at,vk_id&vk_id=not.is.null&used_at=is.null"
+      "?select=code,moderator_id,expires_at,vk_id,telegram_id&or=(vk_id.not.is.null,telegram_id.not.is.null)&used_at=is.null"
     );
 
     const result = [];
@@ -651,10 +651,10 @@ app.post(
 
       const requests = await supabaseRequest(
         "moderator_link_codes",
-        `?code=eq.${encodeURIComponent(code)}&used_at=is.null&select=code,moderator_id,vk_id,expires_at`
+        `?code=eq.${encodeURIComponent(code)}&used_at=is.null&select=code,moderator_id,vk_id,telegram_id,expires_at`
       );
 
-      if (!requests.length || !requests[0].vk_id) {
+      if (!requests.length || (!requests[0].vk_id && !requests[0].telegram_id)) {
         return res.status(404).json({
           error: "Запрос не найден или уже обработан"
         });
@@ -668,27 +668,15 @@ app.post(
         });
       }
 
-      const existing = await supabaseRequest(
-        "moderators",
-        `?vk_id=eq.${request.vk_id}&select=id`
-      );
-
+      const platformField = request.telegram_id ? "telegram_id" : "vk_id";
+      const platformId = request[platformField];
+      const existing = await supabaseRequest("moderators", `?${platformField}=eq.${platformId}&select=id`);
       if (existing.length) {
-        return res.status(409).json({
-          error: "Этот VK ID уже привязан к другому модератору"
-        });
+        return res.status(409).json({ error: platformField === "telegram_id" ? "Этот Telegram ID уже привязан к другому модератору" : "Этот VK ID уже привязан к другому модератору" });
       }
-
-      await supabaseRequest(
-        "moderators",
-        `?id=eq.${request.moderator_id}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            vk_id: request.vk_id
-          })
-        }
-      );
+      await supabaseRequest("moderators", `?id=eq.${request.moderator_id}`, {
+        method: "PATCH", body: JSON.stringify({ [platformField]: platformId })
+      });
 
       await supabaseRequest(
         "moderator_link_codes",
@@ -703,7 +691,7 @@ app.post(
 
       res.json({
         ok: true,
-        message: "VK ID успешно привязан"
+        message: platformField === "telegram_id" ? "Telegram ID успешно привязан" : "VK ID успешно привязан"
       });
     } catch (error) {
       console.error(error);
@@ -748,7 +736,7 @@ app.get("/api/members", async (req, res) => {
   try {
     const data = await supabaseRequest(
       "family_members",
-      "?select=id,nickname,rank,vk_id,created_at&order=rank.desc,nickname.asc"
+      "?select=id,nickname,rank,vk_id,telegram_id,created_at&order=rank.desc,nickname.asc"
     );
     res.json(data);
   } catch (error) {
