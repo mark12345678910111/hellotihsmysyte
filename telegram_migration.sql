@@ -6,10 +6,10 @@ ALTER TABLE public.moderator_link_codes ADD COLUMN IF NOT EXISTS telegram_id BIG
 ALTER TABLE public.mutes ADD COLUMN IF NOT EXISTS telegram_id BIGINT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS family_members_telegram_id_unique
-  ON public.family_members (telegram_id) WHERE telegram_id IS NOT NULL;
+  ON public.family_members (telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS moderators_telegram_id_unique
-  ON public.moderators (telegram_id) WHERE telegram_id IS NOT NULL;
+  ON public.moderators (telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS moderator_link_codes_telegram_id_unique
-  ON public.moderator_link_codes (telegram_id) WHERE telegram_id IS NOT NULL;
+  ON public.moderator_link_codes (telegram_id);
 CREATE UNIQUE INDEX IF NOT EXISTS mutes_telegram_id_unique
-  ON public.mutes (telegram_id) WHERE telegram_id IS NOT NULL;
+  ON public.mutes (telegram_id);
