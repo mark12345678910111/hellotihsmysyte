@@ -13,7 +13,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Content-Type, X-Announce-Password"
+      "Content-Type, X-Announce-Password, X-News-Password"
     );
     res.setHeader(
       "Access-Control-Allow-Methods",
@@ -650,11 +650,11 @@ app.delete("/api/mutes/:vk_id", checkModeratorPassword, async (req, res) => {
 app.post("/api/announce", async (req, res) => {
   try {
     if (
-      !MODERATOR_ADMIN_PASSWORD ||
-      req.headers["x-announce-password"] !== MODERATOR_ADMIN_PASSWORD
+      !SITE_ANNOUNCE_PASSWORD ||
+      req.headers["x-news-password"] !== SITE_ANNOUNCE_PASSWORD
     ) {
       return res.status(401).json({
-        error: "Сначала подтверди доступ во вкладке «Доступ»"
+        error: "Публикация доступна только модераторам 9–10 ранга. Введи отдельный пароль публикации."
       });
     }
 
