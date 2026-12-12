@@ -441,7 +441,7 @@ async function unlockAdminAccess(){
  if(!password){status.textContent='Введи пароль администратора.';return;}
  status.textContent='Проверяем пароль...';
  try{
-  const response=await fetch(API+'/api/link-requests',{
+  const response=await fetch(API+'/api/admin/verify',{
    headers:{'X-Announce-Password':password}
   });
   const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
@@ -453,6 +453,7 @@ async function unlockAdminAccess(){
 }
 function lockAdminAccess(){
  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+ sessionStorage.removeItem(OWNER_LINK_SESSION_KEY);
  document.getElementById('adminPasswordInput').value='';
  document.getElementById('adminAccessStatus').textContent='Доступ закрыт.';
 }
@@ -675,6 +676,26 @@ function restoreActivePage(){
 }
 
 
+const OWNER_LINK_SESSION_KEY = 'soprano_link_owner_password';
+async function ownerLinkRequest(path,options={}){
+ let password=sessionStorage.getItem(OWNER_LINK_SESSION_KEY)||'';
+ if(!password){
+  password=prompt('Личный пароль владельца сайта для управления привязками VK:');
+  if(!password)throw new Error('Подтверждение доступно только владельцу сайта.');
+  sessionStorage.setItem(OWNER_LINK_SESSION_KEY,password);
+ }
+ const response=await fetch(API+path,{
+  ...options,
+  headers:{'Content-Type':'application/json','X-Link-Owner-Password':password,...(options.headers||{})}
+ });
+ const result=await response.json().catch(()=>({error:'Некорректный ответ сервера'}));
+ if(!response.ok){
+  if(response.status===401)sessionStorage.removeItem(OWNER_LINK_SESSION_KEY);
+  throw new Error(result.error||'Нет доступа владельца');
+ }
+ return result;
+}
+
 async function moderatorRequest(path,options={}){
  const response=await fetch(API+path,{
   ...options,
@@ -891,7 +912,7 @@ async function loadLinkRequests(){
  button.disabled=true;
 
  try{
-  const requests=await moderatorRequest('/api/link-requests');
+  const requests=await ownerLinkRequest('/api/link-requests');
 
   if(!requests.length){
    container.innerHTML='<p class="muted">Новых запросов пока нет.</p>';
@@ -953,7 +974,7 @@ async function approveLink(code){
  if(!confirm('Ты проверил личность модератора и хочешь привязать этот VK ID?'))return;
 
  try{
-  await moderatorRequest(
+  await ownerLinkRequest(
    '/api/link-requests/'+encodeURIComponent(code)+'/approve',
    {method:'POST'}
   );
@@ -973,7 +994,7 @@ async function rejectLink(code){
  if(!confirm('Отклонить этот запрос?'))return;
 
  try{
-  await moderatorRequest(
+  await ownerLinkRequest(
    '/api/link-requests/'+encodeURIComponent(code),
    {method:'DELETE'}
   );
