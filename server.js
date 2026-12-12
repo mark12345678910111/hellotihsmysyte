@@ -211,36 +211,185 @@ async function sendTelegramMessage(chatId, text, options = {}) {
   return result;
 }
 
-app.post("/telegram/webhook", async (req, res) => {
-  if (
-    !TELEGRAM_WEBHOOK_SECRET ||
-    req.headers["x-telegram-bot-api-secret-token"] !== TELEGRAM_WEBHOOK_SECRET
-  ) {
-    return res.sendStatus(401);
+async function telegramApi(method, payload = {}) {
+  if (!TELEGRAM_BOT_TOKEN) throw new Error("Telegram bot token is not configured");
+  const response = await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/" + method, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (!result.ok) throw new Error(result.description || ("Telegram " + method + " failed"));
+  return result.result;
+}
+
+async function sendTelegramChunks(chatId, text) {
+  const chunks = [];
+  let current = "";
+  for (const line of String(text).split("\n")) {
+    if (current.length + line.length + 1 > 3800 && current) {
+      chunks.push(current);
+      current = "";
+    }
+    current += (current ? "\n" : "") + line;
+  }
+  if (current) chunks.push(current);
+  for (const chunk of chunks) await sendTelegramMessage(chatId, chunk);
+}
+
+async function handleTelegramGroupMessage(message) {
+  if (!message || !message.chat || !message.from || message.from.is_bot || !message.text) return;
+  const chatId = message.chat.id;
+  const text = message.text.trim();
+  const senderId = Number(message.from.id);
+  const isFamilyGroup = TELEGRAM_CHAT_ID && String(chatId) === String(TELEGRAM_CHAT_ID);
+  const normalized = text.toLowerCase().replace(/ё/g, "е").trim();
+  const command = text.split(/\s+/, 1)[0].split("@")[0].toLowerCase();
+
+  if (command === "/start" || command === "/help" || command === "/chatid" || command === "/id") {
+    if (command === "/start") return sendTelegramMessage(chatId, "♛ SOPRANO CONTROL на связи!\nДобро пожаловать в семью Soprano. Напиши /help.");
+    if (command === "/chatid") return sendTelegramMessage(chatId, "ID этого чата: " + chatId);
+    if (command === "/id") return sendTelegramMessage(chatId, "Твой Telegram ID: " + senderId);
+    return sendTelegramMessage(chatId,
+      "♛ СОПРАНЧИК — КОМАНДЫ ♛\n\n" +
+      "/mute 15m Ник Причина — мут на 15 минут\n" +
+      "/mute 2h Ник Причина — мут на 2 часа\n" +
+      "/unmute Ник — снять мут\n" +
+      "сопранчик повысить Ник 5 — повысить ранг\n" +
+      "сопранчик состав — список семьи\n" +
+      "сопранчик устав — правила семьи\n" +
+      "сопранчик help — эта справка\n\n" +
+      "Для привязки модератора: привязка КОД. Команды модерации доступны привязанным модераторам."
+    );
   }
 
+  if (!isFamilyGroup) {
+    if (normalized.startsWith("сопранчик") || command === "/mute" || command === "/unmute" || /^привязка\s+/i.test(text)) {
+      await sendTelegramMessage(chatId, "⛔ Команды семьи работают только в основной Telegram-группе.");
+    }
+    return;
+  }
+
+  // Удаляем сообщения участников с действующим мутом до разбора команд.
+  if (senderId > 0) {
+    const moderators = await supabaseRequest("moderators", "?telegram_id=eq." + senderId + "&select=id");
+    if (!moderators.length) {
+      const active = await supabaseRequest("mutes",
+        "?telegram_id=eq." + senderId + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&select=telegram_id");
+      if (active.length) {
+        try { await telegramApi("deleteMessage", { chat_id: chatId, message_id: message.message_id }); }
+        catch (error) { console.error("Telegram muted-message deletion failed:", error.message); }
+        return;
+      }
+    }
+  }
+
+  const isModerator = async () => {
+    const rows = await supabaseRequest("moderators", "?telegram_id=eq." + senderId + "&select=id");
+    return rows.length > 0;
+  };
+
+  const unmute = text.match(/^\/unmute\s+(.+)$/i);
+  if (unmute) {
+    if (!(await isModerator())) return sendTelegramMessage(chatId, "⛔ /unmute доступна только привязанным модераторам.");
+    const targetInput = unmute[1].trim();
+    const numeric = /^\d+$/.test(targetInput);
+    const targets = await supabaseRequest("family_members",
+      (numeric ? "?telegram_id=eq." : "?nickname=eq.") + encodeURIComponent(targetInput) + "&select=id,nickname,telegram_id");
+    if (!targets.length) return sendTelegramMessage(chatId, "Участник не найден. Укажи точный игровой ник или Telegram ID.");
+    if (targets.length > 1) return sendTelegramMessage(chatId, "Найдено несколько участников. Укажи точный Telegram ID.");
+    const target = targets[0];
+    if (!target.telegram_id) return sendTelegramMessage(chatId, "У участника «" + target.nickname + "» не указан Telegram ID.");
+    await supabaseRequest("mutes", "?telegram_id=eq." + Number(target.telegram_id), { method: "DELETE" });
+    try { await telegramApi("restrictChatMember", { chat_id: chatId, user_id: Number(target.telegram_id), permissions: { can_send_messages: true, can_send_audios: true, can_send_documents: true, can_send_photos: true, can_send_videos: true, can_send_video_notes: true, can_send_voice_notes: true, can_send_polls: true, can_send_other_messages: true, can_add_web_page_previews: true, can_change_info: false, can_invite_users: true, can_pin_messages: false, can_manage_topics: false } }); }
+    catch (error) { console.error("Telegram unrestrict failed:", error.message); }
+    return sendTelegramMessage(chatId, "🔊 Мут с «" + target.nickname + "» снят.");
+  }
+
+  const mute = text.match(/^\/mute\s+(\d{1,5}[mh])\s+(\S+)\s+(.+)$/i);
+  if (mute) {
+    if (!(await isModerator())) return sendTelegramMessage(chatId, "⛔ /mute доступна только привязанным модераторам.");
+    const token = mute[1].toLowerCase();
+    const amount = Number(token.slice(0, -1));
+    const duration = amount * (token.endsWith("h") ? 60 : 1);
+    if (!Number.isSafeInteger(duration) || duration < 1 || duration > 43200) return sendTelegramMessage(chatId, "Срок мута: от 1 минуты до 30 дней. Пример: /mute 2h Nick Причина");
+    const targetInput = mute[2].trim();
+    const reason = mute[3].trim().slice(0, 300);
+    const numeric = /^\d+$/.test(targetInput);
+    const targets = await supabaseRequest("family_members",
+      (numeric ? "?telegram_id=eq." : "?nickname=eq.") + encodeURIComponent(targetInput) + "&select=id,nickname,telegram_id");
+    if (!targets.length) return sendTelegramMessage(chatId, "Участник не найден в составе семьи. Укажи точный ник или Telegram ID.");
+    if (targets.length > 1) return sendTelegramMessage(chatId, "Найдено несколько участников. Укажи точный Telegram ID.");
+    const target = targets[0];
+    const targetId = Number(target.telegram_id);
+    if (!Number.isSafeInteger(targetId) || targetId <= 0) return sendTelegramMessage(chatId, "У участника «" + target.nickname + "» не указан Telegram ID.");
+    const targetModerator = await supabaseRequest("moderators", "?telegram_id=eq." + targetId + "&select=id");
+    if (targetModerator.length) return sendTelegramMessage(chatId, "⛔ Нельзя выдать мут привязанному модератору.");
+    const until = Math.floor(Date.now() / 1000) + duration * 60;
+    await telegramApi("restrictChatMember", { chat_id: chatId, user_id: targetId, permissions: { can_send_messages: false, can_send_audios: false, can_send_documents: false, can_send_photos: false, can_send_videos: false, can_send_video_notes: false, can_send_voice_notes: false, can_send_polls: false, can_send_other_messages: false, can_add_web_page_previews: false }, until_date: until });
+    const expiresAt = new Date(Date.now() + duration * 60000).toISOString();
+    await supabaseRequest("mutes", "?on_conflict=telegram_id", {
+      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({ telegram_id: targetId, reason, expires_at: expiresAt })
+    });
+    return sendTelegramMessage(chatId, "🔇 «" + target.nickname + "» получил мут на " + duration + " мин.\nПричина: " + reason);
+  }
+
+  const link = text.match(/^привязка\s+([a-f0-9]{8})$/i);
+  if (link) {
+    const code = link[1].toLowerCase();
+    const requests = await supabaseRequest("moderator_link_codes",
+      "?code=eq." + encodeURIComponent(code) + "&expires_at=gt." + encodeURIComponent(new Date().toISOString()) + "&used_at=is.null&telegram_id=is.null&select=code");
+    if (!requests.length) return sendTelegramMessage(chatId, "Код не найден, уже использован или срок его действия истёк.");
+    await supabaseRequest("moderator_link_codes", "?code=eq." + encodeURIComponent(code) + "&telegram_id=is.null&used_at=is.null", {
+      method: "PATCH", body: JSON.stringify({ telegram_id: senderId })
+    });
+    return sendTelegramMessage(chatId, "Запрос на привязку Telegram получен! ♛ Владелец сайта должен подтвердить его.");
+  }
+
+  const promotion = text.match(/^сопранчик[!,.?;:]?\s+повысить\s+(.+?)\s+(\d{1,2})\s*$/i);
+  if (normalized.startsWith("сопранчик повысить")) {
+    if (!promotion) return sendTelegramMessage(chatId, "Формат: сопранчик повысить игровой_ник 5 (ранг от 1 до 10).");
+    if (!(await isModerator())) return sendTelegramMessage(chatId, "⛔ Повышать ранг могут только привязанные модераторы.");
+    const targetName = promotion[1].trim();
+    const rank = Number(promotion[2]);
+    if (rank < 1 || rank > 10) return sendTelegramMessage(chatId, "Укажи новый ранг от 1 до 10.");
+    const targets = await supabaseRequest("family_members", "?nickname=eq." + encodeURIComponent(targetName) + "&select=id,nickname,rank");
+    if (!targets.length) return sendTelegramMessage(chatId, "Участник не найден в составе семьи.");
+    if (targets.length > 1) return sendTelegramMessage(chatId, "Найдено несколько участников с таким ником.");
+    if (rank <= Number(targets[0].rank)) return sendTelegramMessage(chatId, "Новый ранг должен быть выше текущего. Сейчас: " + targets[0].rank + ".");
+    await supabaseRequest("family_members", "?id=eq." + targets[0].id, { method: "PATCH", body: JSON.stringify({ rank }) });
+    return sendTelegramMessage(chatId, "♛ «" + targets[0].nickname + "» повышен с " + targets[0].rank + " на " + rank + " ранг!\n✓ Сайт SOPRANO CONTROL обновлён.");
+  }
+
+  if (normalized === "сопранчик состав") {
+    const members = await supabaseRequest("family_members", "?select=nickname,rank,telegram_id&order=rank.asc,nickname.asc");
+    if (!members.length) return sendTelegramMessage(chatId, "♛ Состав семьи пока пуст.");
+    const lines = members.map(m => m.nickname + " — Ранг " + m.rank + (m.telegram_id ? " · TG ID " + m.telegram_id : ""));
+    return sendTelegramChunks(chatId, "♛ СОСТАВ СЕМЬИ ♛\nВсего участников: " + members.length + "\n\n" + lines.join("\n"));
+  }
+
+  if (normalized === "сопранчик устав") {
+    return sendTelegramMessage(chatId, "🕴 ДОБРО ПОЖАЛОВАТЬ В SOPRANO MAFIA! 🕴\n\nСемья Soprano — это единое сообщество, основанное на уважении, верности, честности и взаимовыручке.\n\nПРАВИЛА: уважай участников, держи слово, не провоцируй конфликты, не флуди и не рекламируй без разрешения. Объявления о покупке и продаже — не чаще одного раза в 20 минут.\n\nСемейное поместье: особняк №1533 в Las Venturas. Все семейные улучшения приобретены.\n\nСайт: https://mark12345678910111.github.io/hellotihsmysyte/\nVK: https://vk.ru/club244136566");
+  }
+
+  if (normalized === "сопранчик help" || normalized === "сопранчик помощь" || normalized === "сопранчик команды") {
+    return sendTelegramMessage(chatId, "♛ СОПРАНЧИК — СПРАВКА ♛\n\n🔇 /mute 15m Ник Причина — мут на 15 минут\n/mute 2h Ник Причина — мут на 2 часа\n🔊 /unmute Ник — снять мут\n♛ сопранчик повысить Ник 5 — повысить ранг\n👥 сопранчик состав — список семьи\n📜 сопранчик устав — правила семьи\n\nУкажи точный ник из состава или Telegram ID. Модерация и повышение доступны только привязанным модераторам.");
+  }
+
+  if (normalized === "сопранчик" || normalized.startsWith("сопранчик ")) {
+    return sendTelegramMessage(chatId, "Сопранчик на связи! ♛ Напиши «сопранчик help», чтобы увидеть команды.");
+  }
+}
+
+app.post("/telegram/webhook", async (req, res) => {
+  if (!TELEGRAM_WEBHOOK_SECRET || req.headers["x-telegram-bot-api-secret-token"] !== TELEGRAM_WEBHOOK_SECRET) {
+    return res.sendStatus(401);
+  }
   res.sendStatus(200);
   try {
     const message = req.body && (req.body.message || req.body.edited_message);
-    if (!message || !message.chat || !message.text) return;
-
-    const chatId = message.chat.id;
-    const text = message.text.trim();
-    const command = text.split(/\s+/, 1)[0].split("@")[0].toLowerCase();
-
-    if (command === "/start") {
-      await sendTelegramMessage(chatId,
-        "♛ SOPRANO CONTROL на связи!\n\nДобро пожаловать в Telegram семьи Soprano.\nНапиши /help, чтобы увидеть доступные команды."
-      );
-    } else if (command === "/help") {
-      await sendTelegramMessage(chatId,
-        "♛ SOPRANO CONTROL — команды\n\n/start — запуск бота\n/help — помощь\n/chatid — узнать ID этого чата\n/id — узнать свой Telegram ID"
-      );
-    } else if (command === "/chatid") {
-      await sendTelegramMessage(chatId, "ID этого чата: " + chatId);
-    } else if (command === "/id") {
-      await sendTelegramMessage(chatId, "Твой Telegram ID: " + message.from.id);
-    }
+    if (message) await handleTelegramGroupMessage(message);
   } catch (error) {
     console.error("Telegram webhook error:", error);
   }
