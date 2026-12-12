@@ -555,10 +555,13 @@ async function saveMember(){
  const nickname=document.getElementById('memberNickname').value.trim();
  const rank=Number(document.getElementById('memberRank').value);
  const vk_id=document.getElementById('memberVkId').value.trim();
+ const telegram_id=document.getElementById('memberTelegramId').value.trim();
+ const telegramMode=document.body.classList.contains('telegram-mode');
  const status=document.getElementById('memberStatus');
  if(!nickname){status.textContent='Введи игровой ник.';return;}
- if(editingMemberId===null&&!vk_id){status.textContent='Укажи VK ID участника — без него нельзя добавить в состав.';return;}
- if(vk_id&&!/^[0-9]+$/.test(vk_id)){status.textContent='VK ID должен содержать только цифры.';return;}
+ const activeId=telegramMode?telegram_id:vk_id;
+ if(editingMemberId===null&&!activeId){status.textContent=telegramMode?'Укажи Telegram ID участника.':'Укажи VK ID участника.';return;}
+ if((vk_id&&!/^[0-9]+$/.test(vk_id))||(telegram_id&&!/^[0-9]+$/.test(telegram_id))){status.textContent='ID должен содержать только цифры.';return;}
  const button=document.getElementById('saveMemberButton');button.disabled=true;status.textContent='Сохраняем...';
  try{
   const editing=editingMemberId!==null;
@@ -928,7 +931,7 @@ async function loadLinkRequests(){
 
    const vk=document.createElement('div');
    vk.className='rank';
-   vk.textContent='VK ID: '+request.vk_id;
+   vk.textContent=request.telegram_id?'Telegram ID: '+request.telegram_id:'VK ID: '+request.vk_id;
 
    const rank=document.createElement('div');
    rank.className='muted';
