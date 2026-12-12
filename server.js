@@ -52,10 +52,12 @@ function checkModeratorPassword(req, res, next) {
 }
 
 function checkMemberManagementPassword(req, res, next) {
-  if (
-    !MEMBER_MANAGEMENT_PASSWORD ||
-    req.headers["x-member-management-password"] !== MEMBER_MANAGEMENT_PASSWORD
-  ) {
+  const suppliedPassword = req.headers["x-member-management-password"];
+  const memberPasswordMatches =
+    MEMBER_MANAGEMENT_PASSWORD && suppliedPassword === MEMBER_MANAGEMENT_PASSWORD;
+  const adminPasswordMatches =
+    MODERATOR_ADMIN_PASSWORD && suppliedPassword === MODERATOR_ADMIN_PASSWORD;
+  if (!memberPasswordMatches && !adminPasswordMatches) {
     return res.status(401).json({ error: "Неверный пароль модератора состава" });
   }
   next();
