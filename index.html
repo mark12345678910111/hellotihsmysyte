@@ -136,7 +136,8 @@ body.telegram-mode #platformSwitch:hover{background:#126b9c;box-shadow:0 0 16px 
 /* Cinematic platform transition */
 body{transition:background .7s ease,color .65s ease}
 header,nav,footer,.logo,h2,.card,.publish,.sound-toggle,.sound-panel,#platformSwitch{transition:background-color .65s ease,border-color .65s ease,color .65s ease,box-shadow .65s ease,text-shadow .65s ease,opacity .55s ease}
-body.mode-transition::before{content:'';position:fixed;inset:0;z-index:9997;background:rgba(3,2,8,.84);opacity:1;pointer-events:none;backdrop-filter:blur(3px)}
+body.mode-transition::before{content:'';position:fixed;inset:0;z-index:9997;background:rgba(3,2,8,.84);opacity:1;pointer-events:none;backdrop-filter:blur(3px);transition:opacity .72s ease,backdrop-filter .72s ease}
+body.mode-transition.mode-reveal::before{opacity:0;backdrop-filter:blur(0)}
 body.mode-transition .logo{opacity:0!important}
 #platformSwitch.switch-animate{animation:platformButtonGlow .7s ease}
 @keyframes platformButtonGlow{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9);box-shadow:0 0 22px currentColor}}
@@ -1011,10 +1012,9 @@ async function applyPlatformMode(mode,animate=true){
  const targetSize=Math.min(76,Math.max(30,window.innerWidth*.075));
  const targetWidth=Math.min(window.innerWidth-28,Math.max(rect.width,window.innerWidth*.88));
  const sx=targetWidth/Math.max(1,rect.width);
- const sy=targetSize/baseSize;
  const dx=(window.innerWidth-rect.width)/2-rect.left;
  const dy=(window.innerHeight-rect.height)/2-rect.top;
- const centerTransform='translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')';
+ const centerTransform='translate('+dx+'px,'+dy+'px) scale('+sx+',1)';
  const glowColor=telegram?'#42b9ff':'#d45cff';
  try{
   document.body.classList.add('mode-transition');
@@ -1028,11 +1028,13 @@ async function applyPlatformMode(mode,animate=true){
   setPlatformModeContent(telegram);
   await new Promise(resolve=>setTimeout(resolve,100));
   const moveBack=clone.animate([{transform:centerTransform,fontSize:targetSize+'px',opacity:1},{transform:'translate(0,0) scale(1)',fontSize:baseSize+'px',opacity:1}],{duration:820,easing:'cubic-bezier(.2,.72,.25,1)',fill:'forwards'});
-  const reveal=document.body.animate([{opacity:1},{opacity:1}],{duration:820});
-  await Promise.all([waitForAnimation(moveBack),waitForAnimation(reveal)]);
+  await waitForAnimation(moveBack);
+  clone.remove();
+  document.body.classList.add('mode-reveal');
+  await new Promise(resolve=>setTimeout(resolve,740));
  }finally{
   clone.remove();
-  document.body.classList.remove('mode-transition');
+  document.body.classList.remove('mode-reveal','mode-transition');
   if(switchButton)switchButton.classList.remove('switch-animate');
   platformModeAnimating=false;
  }
